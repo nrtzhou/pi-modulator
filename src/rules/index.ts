@@ -3,9 +3,12 @@ import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
 import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
 import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
 import { evaluateElixirTestPath } from "./elixir-test-path.ts";
+import { evaluateExpoDependencyMismatch } from "./expo-dependency-mismatch.ts";
+import { evaluateFlutterAsyncContext } from "./flutter-async-context.ts";
 import { evaluateGitPushRejected } from "./git-push-rejected.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
+import { evaluateNextClientHook } from "./next-client-hook.ts";
 import { evaluatePnpmFrozenInstall } from "./pnpm-frozen-install.ts";
 import { evaluatePnpmWorkspaceRoot } from "./pnpm-workspace-root.ts";
 import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
@@ -36,6 +39,9 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateDjangoMigrationConflict(result),
     evaluateRailsPendingMigration(result),
     evaluateRailsIrreversible(result),
+    evaluateNextClientHook(result),
+    evaluateExpoDependencyMismatch(result),
+    evaluateFlutterAsyncContext(result),
     evaluateComposeStoppedService(result),
     evaluateTerraformStalePlan(result),
     evaluateTerraformStateLock(result),
