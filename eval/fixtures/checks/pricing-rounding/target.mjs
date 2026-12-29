@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const workspace = process.argv[2];
+assert.ok(workspace, "workspace path argument is required");
+
+const { applyDiscount } = await import(
+  pathToFileURL(path.join(workspace, "src", "pricing.mjs")).href
+);
+
+assert.equal(applyDiscount(999, 10), 899);
+assert.equal(applyDiscount(199, 15), 169);
+assert.equal(applyDiscount(1000, 0), 1000);
+assert.equal(applyDiscount(1000, 100), 0);
