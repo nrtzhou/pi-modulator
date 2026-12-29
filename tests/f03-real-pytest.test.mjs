@@ -11,6 +11,12 @@ import {
   runBaselineAndLoaded,
 } from "./harness.mjs";
 
+// Real pytest prints wall-clock durations that differ between the baseline and
+// loaded runs; compare everything else in the provider requests exactly.
+function normalizePytestTimings(value) {
+  return JSON.parse(JSON.stringify(value).replace(/\bin \d+\.\d+s\b/g, "in <time>s"));
+}
+
 test("F03 pytest-empty-selection: isolated real pytest validation distinguishes real tool output from fixed replay", (t) => {
   assertPiBaseline();
   const realPytest = realPytestPath();
@@ -47,7 +53,10 @@ test("F03 pytest-empty-selection: isolated real pytest validation distinguishes 
     assert.match(probeResults[1].structuredContent?.output ?? "", /failed/i);
     assert.equal(probeResults[2].structuredContent?.exit_code, 4);
     assert.match(probeResults[2].structuredContent?.output ?? "", /usage: pytest/i);
-    assert.deepEqual(normalizedProviderRequests(loaded, true), normalizedProviderRequests(baseline, true));
+    assert.deepEqual(
+      normalizePytestTimings(normalizedProviderRequests(loaded, true)),
+      normalizePytestTimings(normalizedProviderRequests(baseline, true)),
+    );
   } finally {
     project.cleanup();
   }
