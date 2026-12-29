@@ -17,6 +17,7 @@ import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
 import { evaluateNextClientHook } from "./next-client-hook.ts";
+import { evaluateNextClientServer } from "./next-client-server.ts";
 import { evaluatePnpmFrozenInstall } from "./pnpm-frozen-install.ts";
 import { evaluatePnpmWorkspaceRoot } from "./pnpm-workspace-root.ts";
 import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
@@ -24,14 +25,18 @@ import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
 import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
+import { evaluateReactAsyncEffect } from "./react-async-effect.ts";
+import { evaluateReactHookOrder } from "./react-hook-order.ts";
 import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
+import { evaluateRustError } from "./rust-error.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
 import { evaluateTsNodeEsmImportExtension } from "./ts-node-esm-import-extension.ts";
 import { evaluateTimeoutLivenessTriage } from "./timeout-liveness-triage.ts";
+import { evaluateTypeScriptSafety } from "./typescript-safety.ts";
 import { evaluateUvLockStale } from "./uv-lock-stale.ts";
 import { evaluateZeroHitSearchFallback } from "./zero-hit-search-fallback.ts";
 
@@ -72,5 +77,10 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateGitCleanPreview(result),
     evaluateDiffHygiene(result),
     evaluateRecoverTruncatedWrite(result),
+    evaluateTypeScriptSafety(result),
+    evaluateRustError(result),
+    evaluateReactHookOrder(result),
+    evaluateReactAsyncEffect(result),
+    evaluateNextClientServer(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
