@@ -130,12 +130,14 @@
 
 本节记录本次在 worktree 中实际执行的命令与结果（主代理合并后会再统一运行全量 `npm test`）：
 
+合并 `integration/pi-modulator` 最新提交 `ead8d67`（修正 T26 安装路径断言）后，T27 新增测试与 T26 测试均重跑通过；无冲突。
+
 | 命令 | 结果 |
 |---|---|
 | `node --test tests/t27-acceptance.test.mjs tests/t27-integration.test.mjs` | **11 pass / 0 fail / 0 skip**；验收矩阵测试诊断 `T27 assertions=1938 rules=79 actualRules=79`（≥237） |
 | `node --test --test-concurrency=1 tests/*.test.mjs`（排除 `tests/t26-*.test.mjs`，共 98 个测试文件） | **481 tests：479 pass / 0 fail / 2 skip**（约 1136 秒）；跳过项为既有真实工具用例：F04（`mypy` 不可用，设置 `PI_MODULATOR_REAL_MYPY` 可运行）与 F07（离线 `pnpm` 未复现 `ERR_PNPM_ADDING_TO_ROOT`，固定诊断回放已覆盖） |
 | `node --test eval/test/` | **39 pass / 0 fail / 0 skip**（约 11 秒） |
-| `node --test --test-concurrency=1 tests/t26-*.test.mjs` | **11 pass / 1 fail**；失败为既有 `tests/t26-lifecycle.test.mjs:75` 硬编码断言安装路径匹配 `/pi-modulator-wt\/t26$/`，在本票 worktree `t27` 中不成立；其余 11 项兼容性测试通过，未涉及本票改动或运行时回归 |
+| `node --test --test-concurrency=1 tests/t26-*.test.mjs`（合并 `integration/pi-modulator` `ead8d67` 后） | **12 pass / 0 fail / 0 skip**（约 227 秒）；合并后的 T26 已修正安装路径断言使其可移植 |
 | `npm run typecheck` | 通过（退出码 0） |
 | `git diff --check` | 通过（退出码 0） |
 | `npm install --no-package-lock --no-audit --no-fund` | 通过；仅安装开发类型检查依赖 `typescript` 与 `@types/node` 到被忽略的 `node_modules`，未改动 `package.json` 或锁文件 |
