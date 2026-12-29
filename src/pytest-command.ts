@@ -1,16 +1,7 @@
-import { parseDirectCommand } from "./direct-command.ts";
+import { parseSimpleCommand, safeExecutablePath } from "./shell-command.ts";
 
 const TOOL_LAUNCHERS = new Set(["uv", "poetry", "pdm", "pipenv", "pipx"]);
 const PYTHON_BINARY = /^(?:python(?:\d+(?:\.\d+)?)?)$/;
-
-function safeExecutablePath(token: string): string | null {
-  const normalized = token.replaceAll("\\", "/");
-  if (normalized.startsWith("./") || normalized.startsWith("../") || normalized.includes("/../")) return null;
-  if (!/^[A-Za-z0-9._+@/-]+$/.test(normalized)) return null;
-  const parts = normalized.split("/");
-  if (parts.some((part) => part === "" || part === "." || part === "..")) return null;
-  return parts[parts.length - 1];
-}
 
 function isPytestBinary(token: string): boolean {
   if (token === "pytest") return true;
@@ -47,8 +38,10 @@ export interface DirectPytestInvocation {
 }
 
 export function parseDirectPytestCommand(command: unknown): DirectPytestInvocation | null {
-  const tokens = parseDirectCommand(command);
+  const tokens = parseSimpleCommand(command);
   if (!tokens) return null;
+  if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[0])) return null;
+  if (tokens.some((token) => ["-h", "--help", "--version", "-V"].includes(token))) return null;
   const index = findPytestIndex(tokens);
   if (index === null) return null;
   return { tokens, args: tokens.slice(index + 1) };
