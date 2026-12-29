@@ -232,24 +232,44 @@ function fragmentsMatchChanges(change: ParsedPatch, fragments: EditFragment[]): 
   return true;
 }
 
-export function verifyEditChange(input: unknown, details: unknown): VerifiedEditChange | null {
-  const validated = validateFragments(input);
-  if (!validated) return null;
+function verifyHostPatch(rawPath: string, details: unknown): ParsedPatch | null {
   if (!isPlainObject(details)) return null;
   if (typeof details.patch !== "string" || typeof details.diff !== "string") return null;
   if (typeof details.firstChangedLine !== "number" || !Number.isInteger(details.firstChangedLine)) return null;
   if (details.firstChangedLine < 1) return null;
-  const patch = parsePatch(details.patch, validated.rawPath);
+  const patch = parsePatch(details.patch, rawPath);
   if (!patch) return null;
   const diff = parseLineDiff(details.diff);
   if (!diff) return null;
   if (!sameLines(patch.added, diff.added) || !sameLines(patch.removed, diff.removed)) return null;
   if (patch.firstChangedLine !== details.firstChangedLine) return null;
-  if (!fragmentsMatchChanges(patch, validated.fragments)) return null;
+  return patch;
+}
+
+function verifiedChange(patch: ParsedPatch): VerifiedEditChange {
   return {
     added: patch.added,
     removed: patch.removed,
     firstChangedLine: patch.firstChangedLine,
     hunks: patch.hunks,
   };
+}
+
+// Host patch cross-check without assuming edit fragments align to whole lines.
+// Callers must separately confirm the actual edit fragments against a complete
+// prior snapshot.
+export function verifyEditPatch(input: unknown, details: unknown): VerifiedEditChange | null {
+  if (!isPlainObject(input) || typeof input.path !== "string") return null;
+  if (!Array.isArray(input.edits) || input.edits.length === 0) return null;
+  const patch = verifyHostPatch(input.path, details);
+  return patch ? verifiedChange(patch) : null;
+}
+
+export function verifyEditChange(input: unknown, details: unknown): VerifiedEditChange | null {
+  const validated = validateFragments(input);
+  if (!validated) return null;
+  const patch = verifyHostPatch(validated.rawPath, details);
+  if (!patch) return null;
+  if (!fragmentsMatchChanges(patch, validated.fragments)) return null;
+  return verifiedChange(patch);
 }
