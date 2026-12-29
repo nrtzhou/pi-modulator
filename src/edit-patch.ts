@@ -253,3 +253,90 @@ export function verifyEditChange(input: unknown, details: unknown): VerifiedEdit
     hunks: patch.hunks,
   };
 }
+
+export interface VerifiedEditReplay {
+  before: string;
+  after: string;
+  change: VerifiedEditChange;
+}
+
+function replayFragments(prior: string, edits: unknown[]): string | null {
+  let current = prior;
+  for (const edit of edits) {
+    if (!isPlainObject(edit) || typeof edit.oldText !== "string" || typeof edit.newText !== "string") return null;
+    const oldText = edit.oldText.replace(/\r\n/g, "\n");
+    const newText = edit.newText.replace(/\r\n/g, "\n");
+    if (oldText.length === 0 || oldText === newText) return null;
+    const first = current.indexOf(oldText);
+    if (first < 0) return null;
+    if (current.indexOf(oldText, first + 1) >= 0) return null;
+    current = `${current.slice(0, first)}${newText}${current.slice(first + oldText.length)}`;
+  }
+  return current;
+}
+
+function replayHunkLines(beforeLines: string[], change: ParsedPatch): string[] | null {
+  const result: string[] = [];
+  let cursor = 0;
+  for (const hunk of change.hunks) {
+    if (hunk.oldLines.length === 0 || hunk.newLines.length === 0) return null;
+    const startLine = hunk.oldLines[0].line;
+    for (let index = 0; index < hunk.oldLines.length; index += 1) {
+      if (hunk.oldLines[index].line !== startLine + index) return null;
+    }
+    for (let index = 1; index < hunk.newLines.length; index += 1) {
+      if (hunk.newLines[index].line !== hunk.newLines[index - 1].line + 1) return null;
+    }
+    const startIndex = startLine - 1;
+    if (startIndex < cursor || startIndex > beforeLines.length) return null;
+    for (let index = 0; index < hunk.oldLines.length; index += 1) {
+      const existing = beforeLines[startIndex + index];
+      if (existing === undefined || existing !== hunk.oldLines[index].text) return null;
+    }
+    result.push(...beforeLines.slice(cursor, startIndex));
+    result.push(...hunk.newLines.map((line) => line.text));
+    cursor = startIndex + hunk.oldLines.length;
+  }
+  result.push(...beforeLines.slice(cursor));
+  return result;
+}
+
+function sameTextLines(left: string[], right: string[]): boolean {
+  if (left.length !== right.length) return false;
+  return left.every((line, index) => line === right[index]);
+}
+
+// Replay successful `edit` parameters against a complete prior read and
+// require the host patch/diff to describe the same before/after change. This
+// supports inline substitutions as well as whole-line replacements.
+export function replayVerifiedEdit(input: unknown, details: unknown, priorText: string): VerifiedEditReplay | null {
+  const validated = validateFragments(input);
+  if (!validated) return null;
+  if (!isPlainObject(details)) return null;
+  if (typeof details.patch !== "string" || typeof details.diff !== "string") return null;
+  if (typeof details.firstChangedLine !== "number" || !Number.isInteger(details.firstChangedLine)) return null;
+  if (details.firstChangedLine < 1) return null;
+  const patch = parsePatch(details.patch, validated.rawPath);
+  if (!patch) return null;
+  const diff = parseLineDiff(details.diff);
+  if (!diff) return null;
+  if (!sameLines(patch.added, diff.added) || !sameLines(patch.removed, diff.removed)) return null;
+  if (patch.firstChangedLine !== details.firstChangedLine) return null;
+  const before = priorText.replace(/\r\n/g, "\n");
+  const rawEdits = isPlainObject(input) && Array.isArray(input.edits) ? input.edits : [];
+  const after = replayFragments(before, rawEdits);
+  if (after === null) return null;
+  const hunkLines = replayHunkLines(splitFragmentLines(before), patch);
+  if (!hunkLines) return null;
+  if (!sameTextLines(hunkLines, splitFragmentLines(after))) return null;
+  return {
+    before,
+    after,
+    change: {
+      added: patch.added,
+      removed: patch.removed,
+      firstChangedLine: patch.firstChangedLine,
+      hunks: patch.hunks,
+    },
+  };
+}

@@ -17,9 +17,13 @@ import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
 import { evaluateNextClientHook } from "./next-client-hook.ts";
+import { evaluateOpenApiBindingEdit } from "./openapi-binding-edit.ts";
+import { evaluateOpenApiInputEdit } from "./openapi-input-edit.ts";
 import { evaluatePnpmFrozenInstall } from "./pnpm-frozen-install.ts";
 import { evaluatePnpmWorkspaceRoot } from "./pnpm-workspace-root.ts";
+import { evaluatePrismaClient } from "./prisma-client.ts";
 import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
+import { evaluatePrismaOutputEdit } from "./prisma-output-edit.ts";
 import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
@@ -72,5 +76,9 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateGitCleanPreview(result),
     evaluateDiffHygiene(result),
     evaluateRecoverTruncatedWrite(result),
+    evaluatePrismaClient(result),
+    evaluatePrismaOutputEdit(result),
+    evaluateOpenApiBindingEdit(result),
+    evaluateOpenApiInputEdit(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
