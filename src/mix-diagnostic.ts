@@ -1,5 +1,5 @@
 import { normalizeDiagnosticText } from "./diagnostic-text.ts";
-import { isNamedExecutable, parseDirectCommand } from "./direct-command.ts";
+import { isStackExecutable, parseStackCommand } from "./stack-command.ts";
 
 const UNCHECKED_HEADER = /^Unchecked dependencies for environment [\w-]+:$/;
 const DEPENDENCY_ENTRY = /^\* [\w-]+ \([^\r\n]{1,256}\)$/;
@@ -14,9 +14,9 @@ export interface MixCommand {
 }
 
 export function parseMixCommand(command: unknown): MixCommand | null {
-  const tokens = parseDirectCommand(command);
+  const tokens = parseStackCommand(command);
   if (!tokens) return null;
-  if (!isNamedExecutable(tokens[0], ["mix", "mix.bat"])) return null;
+  if (!isStackExecutable(tokens[0], ["mix", "mix.bat"])) return null;
   const task = tokens[1];
   if (!task || task.startsWith("-")) return null;
   return { tokens, task, args: tokens.slice(2) };

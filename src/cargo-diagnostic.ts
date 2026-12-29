@@ -1,5 +1,5 @@
 import { normalizeDiagnosticText } from "./diagnostic-text.ts";
-import { isNamedExecutable, parseDirectCommand } from "./direct-command.ts";
+import { isStackExecutable, parseStackCommand } from "./stack-command.ts";
 
 const CARGO_ACTIONS = new Set(["check", "test", "build", "clippy"]);
 const LOCK_PATH = String.raw`(?:[^\r\n]{0,768}[\\/])?Cargo\.lock`;
@@ -17,9 +17,9 @@ export interface LockedCargoCommand {
 // Only Cargo's own --locked flag before the `--` delimiter counts. Options
 // forwarded to a test binary or run target after `--` are not Cargo's lock mode.
 export function parseLockedCargoCommand(command: unknown): LockedCargoCommand | null {
-  const tokens = parseDirectCommand(command);
+  const tokens = parseStackCommand(command);
   if (!tokens) return null;
-  if (!isNamedExecutable(tokens[0], ["cargo", "cargo.exe"])) return null;
+  if (!isStackExecutable(tokens[0], ["cargo", "cargo.exe"])) return null;
   const delimiter = tokens.indexOf("--");
   const args = delimiter < 0 ? tokens.slice(1) : tokens.slice(1, delimiter);
   if (args.length > 0 && /^\+[\w.-]+$/.test(args[0])) args.shift();

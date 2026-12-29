@@ -16,7 +16,7 @@ test("go-module-drift accepts only direct go build, test, vet or list commands",
     "go vet ./...",
     "go list ./...",
     "go test -run TestInvoice ./pkg",
-    "/usr/local/go/bin/go test ./...",
+    "bin/go test ./...",
   ]) {
     assert.notEqual(parseGoDiagnosticCommand(command), null, command);
   }
@@ -60,7 +60,7 @@ test("rust-lock-drift accepts only Cargo's own --locked on the Cargo side of the
     "cargo check --locked",
     "cargo test --locked -- --locked",
     "CARGO_NET_OFFLINE=true cargo check --locked",
-    "/usr/bin/cargo test --locked",
+    "bin/cargo test --locked",
   ]) {
     assert.notEqual(parseLockedCargoCommand(command), null, command);
   }
