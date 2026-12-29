@@ -142,3 +142,20 @@ export function namedImportsFrom(scan: JsSourceScan, moduleName: string): Set<st
   }
   return names;
 }
+
+export function findMatchingDelimiter(text: string, openIndex: number, openChar: string, closeChar: string): number {
+  let depth = 0;
+  for (let index = openIndex; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === openChar) depth += 1;
+    else if (char === closeChar) {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+export function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}

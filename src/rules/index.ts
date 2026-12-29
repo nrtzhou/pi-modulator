@@ -28,6 +28,8 @@ import { evaluateGoGeneratedEdit } from "./go-generated-edit.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluateGradleWrapperChecksum } from "./gradle-wrapper-checksum.ts";
 import { evaluateJsonWireGuard } from "./json-wire-guard.ts";
+import { evaluateGrayAsyncToctouGuard } from "./gray-async-toctou-guard.ts";
+import { evaluateHoareSharedGuard } from "./hoare-shared-guard.ts";
 import { evaluateGreenCheckpoint } from "./green-checkpoint.ts";
 import { evaluateHttpRouteGuard } from "./http-route-guard.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
@@ -152,5 +154,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateGradleWrapperChecksum(result),
     evaluateComposePortBinding(result),
     evaluateTerraformAddress(result),
+    evaluateHoareSharedGuard(result),
+    evaluateGrayAsyncToctouGuard(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
