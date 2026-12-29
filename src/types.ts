@@ -1,4 +1,5 @@
 import type { ContextEntry, SessionEntry, SessionMessage } from "@earendil-works/pi-coding-agent";
+import type { VerifiedRecord } from "./history.ts";
 
 export const OBSERVED_BUILTIN_TOOLS = ["read", "bash", "edit", "write"] as const;
 export type ObservedToolName = (typeof OBSERVED_BUILTIN_TOOLS)[number];
@@ -58,6 +59,8 @@ export interface VerifiedTurn {
   branch: SessionEntry[];
   contextEntries: ContextEntry[];
   contextMessages: SessionMessage[];
+  cwd?: string;
+  priorHistory?: VerifiedRecord[];
 }
 
 export interface Candidate {

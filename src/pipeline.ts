@@ -5,6 +5,7 @@ import { appendRecord, createHistoryState, hasFactInHistory, resetHistory, syncH
 import { isPlainObject } from "./json.ts";
 import { isDraftWithinLimit, isHintWithinLimit } from "./limits.ts";
 import { observeToolResult } from "./observe.ts";
+import { normalizeSafeRelativePath } from "./path-safety.ts";
 import { evaluateRules } from "./rules/index.ts";
 import { isSafeContentBlocks } from "./sensitive.ts";
 import { createTurnStage, type Candidate, type ContextEditDraft, type TurnStage, type VerifiedTurn } from "./types.ts";
@@ -58,6 +59,12 @@ function visibleEntryIds(result: VerifiedTurn): Set<string> {
   return visible;
 }
 
+function extractTargetPath(result: VerifiedTurn): string | undefined {
+  if (result.toolName !== "read" && result.toolName !== "edit" && result.toolName !== "write") return undefined;
+  if (!isPlainObject(result.input)) return undefined;
+  return normalizeSafeRelativePath(result.input.path) ?? undefined;
+}
+
 function appendVerifiedRecord(history: HistoryState, result: VerifiedTurn, facts: string[]): void {
   appendRecord(history, {
     entryId: result.targetEntryId,
@@ -66,6 +73,7 @@ function appendVerifiedRecord(history: HistoryState, result: VerifiedTurn, facts
     isError: result.isError,
     exitCode: result.exitCode ?? null,
     facts,
+    targetPath: extractTargetPath(result),
   });
 }
 
@@ -81,7 +89,7 @@ function processTurnEnd(
   const key = buildHistoryKey(ctx, result.branch);
   if (!key) return undefined;
   syncHistory(history, key, result.branch, visibleEntryIds(result));
-  const candidates = evaluateRules(result);
+  const candidates = evaluateRules({ ...result, priorHistory: [...history.records] });
   const facts = candidates.map((candidate) => candidate.factKey);
   const freshCandidates = candidates.filter((candidate) => !hasFactInHistory(history, candidate.factKey));
   appendVerifiedRecord(history, result, facts);

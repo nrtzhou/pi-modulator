@@ -224,6 +224,7 @@ export function verifyTurn(
   if (!state) return null;
   const clonedContent = cloneJson(validated.content);
   if (!clonedContent) return null;
+  const cwd = typeof ctx.cwd === "string" && ctx.cwd.length > 0 ? ctx.cwd : ctx.sessionManager.getCwd();
   return {
     targetEntryId: envelope.targetEntryId,
     messageEntryId: envelope.messageEntryId,
@@ -242,5 +243,6 @@ export function verifyTurn(
     branch: state.branch,
     contextEntries: state.contextEntries,
     contextMessages: state.contextMessages,
+    cwd: typeof cwd === "string" && cwd.length > 0 ? cwd : undefined,
   };
 }

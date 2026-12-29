@@ -15,6 +15,7 @@ export interface VerifiedRecord {
   isError: boolean;
   exitCode: number | null;
   facts: string[];
+  targetPath?: string;
 }
 
 export interface HistoryState {
