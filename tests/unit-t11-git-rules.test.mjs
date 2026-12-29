@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseGitStatusCommand, parseGitStatusOutput } from "../src/git-status.ts";
+import { parseGitCleanPreviewCommand, parseGitCleanPreviewTargets } from "../src/rules/git-clean-preview.ts";
+import { E04_RULE_ID, E04_UPSTREAM_ID, evaluateGitMixedIndex } from "../src/rules/git-mixed-index.ts";
+import { E03_RULE_ID, E03_UPSTREAM_ID, evaluateGitUnmerged } from "../src/rules/git-unmerged.ts";
+import { E05_HINT } from "../src/rules/git-stage-review.ts";
+import { isHintWithinLimit } from "../src/limits.ts";
 
 const HASH = "9".repeat(40);
 const HASH64 = "a".repeat(64);
@@ -108,4 +113,93 @@ test("T11 git status parser: mixed output, unknown markers and malformed porcela
   for (const [mode, output] of invalid) {
     assert.equal(parseGitStatusOutput(mode, output), null, `${mode}: ${JSON.stringify(output)}`);
   }
+});
+
+test("T11 git clean preview parser: English and Chinese target lines only, dry-run forms and unknown formats", () => {
+  for (const command of [
+    ["git", "clean", "-n"],
+    ["git", "clean", "-nd"],
+    ["git", "clean", "-ndx"],
+    ["git", "clean", "-ndX", "-f"],
+    ["git", "clean", "--dry-run", "-d"],
+    ["git", "clean", "-n", "--", "dir"],
+    ["git", "clean", "-nd", "scratch.txt"],
+  ]) {
+    assert.equal(parseGitCleanPreviewCommand(command), true, command.join(" "));
+  }
+  for (const command of [
+    ["git", "clean"],
+    ["git", "clean", "-fd"],
+    ["git", "clean", "-f", "-d"],
+    ["git", "clean", "-i"],
+    ["git", "clean", "-ni"],
+    ["git", "clean", "-e", "*.log", "-nd"],
+    ["git", "clean", "--force", "-n"],
+    ["git", "clean", "-nd", "--help"],
+  ]) {
+    assert.equal(parseGitCleanPreviewCommand(command), false, command.join(" "));
+  }
+  assert.deepEqual(parseGitCleanPreviewTargets("Would remove a\nWould remove dir/\n"), ["a", "dir/"]);
+  assert.deepEqual(parseGitCleanPreviewTargets("将删除 dir/\n将删除 scratch.txt\n"), ["dir/", "scratch.txt"]);
+  for (const output of [
+    "",
+    "warning: Would remove a\n",
+    "Would remove\n",
+    "Would remove a\nSkipping repository nested\n",
+    "Would remove a\n\nWeird line\n",
+    "Removing a\n",
+  ]) {
+    assert.equal(parseGitCleanPreviewTargets(output), null, JSON.stringify(output));
+  }
+});
+
+function syntheticStatusTurn(command, output, overrides = {}) {
+  return {
+    targetEntryId: "entry",
+    messageEntryId: "message",
+    toolCallId: "call",
+    toolName: "bash",
+    input: { command },
+    inputKey: JSON.stringify({ command }),
+    contentBlocks: [{ type: "text", text: output }],
+    details: undefined,
+    structured: { output, exit_code: 0 },
+    isError: false,
+    durationMs: 1,
+    exitCode: 0,
+    bashOutput: output,
+    timeoutSeconds: undefined,
+    branch: [],
+    contextEntries: [],
+    contextMessages: [],
+    priorHistory: [],
+    ...overrides,
+  };
+}
+
+test("T11 git rules: E03 outranks E04 on the same status and fixed hints stay within byte limits", () => {
+  assert.ok(isHintWithinLimit(E05_HINT));
+  const unmerged = syntheticStatusTurn("git status --short", "UU conflict\nM  staged\n?? note\n");
+  const e03 = evaluateGitUnmerged(unmerged);
+  const e04 = evaluateGitMixedIndex(unmerged);
+  assert.notEqual(e03, null);
+  assert.notEqual(e04, null);
+  assert.equal(e03.ruleId, E03_RULE_ID);
+  assert.equal(e03.upstreamId, E03_UPSTREAM_ID);
+  assert.equal(e04.ruleId, E04_RULE_ID);
+  assert.equal(e04.upstreamId, E04_UPSTREAM_ID);
+  assert.ok(e03.priority > e04.priority);
+  for (const candidate of [e03, e04]) {
+    assert.ok(isHintWithinLimit(candidate.hint));
+    assert.ok(candidate.hint.startsWith("[pi-modulator · 观察，非工具原文]"));
+  }
+
+  const safePath = syntheticStatusTurn("git status --short", "UU src/conflict.ts\n");
+  assert.match(evaluateGitUnmerged(safePath).hint, /src\/conflict\.ts/);
+  const unsafePath = syntheticStatusTurn("git status --short", "UU .hidden\n");
+  assert.match(evaluateGitUnmerged(unsafePath).hint, /显示 1 个未合并路径；/);
+  const failed = syntheticStatusTurn("git status --short", "UU conflict\n", { isError: true, exitCode: 1 });
+  assert.equal(evaluateGitUnmerged(failed), null);
+  const compound = syntheticStatusTurn("git status --short && true", "UU conflict\n");
+  assert.equal(evaluateGitUnmerged(compound), null);
 });

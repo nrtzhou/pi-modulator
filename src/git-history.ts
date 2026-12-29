@@ -1,0 +1,58 @@
+import type { VerifiedRecord } from "./history.ts";
+import type { VerifiedTurn } from "./types.ts";
+import { findProjectedRecord } from "./history-projection.ts";
+import { isPlainObject } from "./json.ts";
+import { parseStackCommand } from "./stack-command.ts";
+import { isKnownReadOnlyGitCommand } from "./git-evidence.ts";
+import { parseGitStatusCommand, parseGitStatusOutput, type GitStatusSummary } from "./git-status.ts";
+import { hasUnsafeTextMarkers } from "./tools.ts";
+import { containsSensitiveText } from "./sensitive.ts";
+import { normalizeDiagnosticText } from "./diagnostic-text.ts";
+
+export interface GitStatusBaseline {
+  record: VerifiedRecord;
+  summary: GitStatusSummary;
+}
+
+function projectedStatusText(projected: { resultContent: Array<{ type: string; text?: string }> }): string | null {
+  const first = projected.resultContent[0];
+  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
+  const text = normalizeDiagnosticText(first.text);
+  if (text === null) return null;
+  if (text !== "(no output)" && (hasUnsafeTextMarkers(text) || containsSensitiveText(text))) return null;
+  return text === "(no output)" ? "" : text;
+}
+
+// Walk the verified recent history backwards from the current turn. The first
+// visible status snapshot decides the pre-stage state; unknown operations,
+// failed commands or unverifiable projections invalidate older snapshots.
+export function findLatestVisibleGitStatusBaseline(result: VerifiedTurn): GitStatusBaseline | null {
+  const records = Array.isArray(result.priorHistory) ? result.priorHistory : [];
+  for (let index = records.length - 1; index >= 0; index -= 1) {
+    const record = records[index];
+    const projected = findProjectedRecord(result, record);
+    if (!projected) return null;
+    if (record.toolName === "bash") {
+      if (record.isError !== false || record.exitCode !== 0) return null;
+      if (!isPlainObject(projected.args) || typeof projected.args.command !== "string") return null;
+      const words = parseStackCommand(projected.args.command);
+      if (!words) return null;
+      if (words[0] === "git" && words[1] === "status") {
+        const mode = parseGitStatusCommand(words);
+        if (mode) {
+          const text = projectedStatusText(projected);
+          if (text === null) return null;
+          const summary = parseGitStatusOutput(mode, text);
+          if (!summary || !summary.hasChanges) return null;
+          return { record, summary };
+        }
+        if (isKnownReadOnlyGitCommand(words)) continue;
+      }
+      if (isKnownReadOnlyGitCommand(words)) continue;
+      return null;
+    }
+    if (record.toolName === "read" || record.toolName === "edit" || record.toolName === "write") continue;
+    return null;
+  }
+  return null;
+}
