@@ -13,6 +13,7 @@ import { evaluateEditMismatch } from "./edit-mismatch.ts";
 import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
 import { evaluateElixirTestPath } from "./elixir-test-path.ts";
 import { evaluateEsmLinkerFacts } from "./esm-linker-facts.ts";
+import { evaluateExceptionContractGuard } from "./exception-contract-guard.ts";
 import { evaluateExpoDependencyMismatch } from "./expo-dependency-mismatch.ts";
 import { evaluateExpoNativeDependency } from "./expo-native-dependency.ts";
 import { evaluateFlutterAsyncContext } from "./flutter-async-context.ts";
@@ -25,6 +26,7 @@ import { evaluateGitUnmerged } from "./git-unmerged.ts";
 import { evaluateGoGeneratedEdit } from "./go-generated-edit.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluateGradleWrapperChecksum } from "./gradle-wrapper-checksum.ts";
+import { evaluateJsonWireGuard } from "./json-wire-guard.ts";
 import { evaluateGreenCheckpoint } from "./green-checkpoint.ts";
 import { evaluateHttpRouteGuard } from "./http-route-guard.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
@@ -50,6 +52,7 @@ import { evaluateRailsSnapshotEdit } from "./rails-snapshot-edit.ts";
 import { evaluateReactAsyncEffect } from "./react-async-effect.ts";
 import { evaluateReactHookOrder } from "./react-hook-order.ts";
 import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
+import { evaluateReturnShapeGuard } from "./return-shape-guard.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustError } from "./rust-error.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
@@ -107,6 +110,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateOchiaiFailingTestTriage(result),
     evaluateZeroHitSearchFallback(result),
     evaluateEsmLinkerFacts(result),
+    evaluateExceptionContractGuard(result),
     evaluateTsNodeEsmImportExtension(result),
     evaluateGitUnmerged(result),
     evaluateGitMixedIndex(result),
@@ -115,12 +119,14 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateDiffHygiene(result),
     evaluateSwiftObservedObject(result),
     evaluateRecoverTruncatedWrite(result),
+    evaluateReturnShapeGuard(result),
     evaluatePrismaClient(result),
     evaluatePrismaOutputEdit(result),
     evaluateOpenApiBindingEdit(result),
     evaluateOpenApiInputEdit(result),
     evaluateFlutterGenerated(result),
     evaluateGoGeneratedEdit(result),
+    evaluateJsonWireGuard(result),
     evaluateCodegenProvenance(result),
     evaluateStuckRepairTabuLedger(result),
     evaluateTypeScriptSafety(result),
