@@ -34,11 +34,11 @@ function validateReportInputs({ records, groups, manifest }) {
   }
 }
 
-function buildPairStats({ records, experimentGroups, manifest }) {
+function buildScopes(records, manifest) {
   const allTaskIds = manifest.startingPoint.fixtures.map((fixture) => fixture.taskId);
   const holdoutSet = new Set(manifest.holdout.taskIds);
   const tuningSet = new Set(manifest.holdout.tuningTaskIds);
-  const scopes = {
+  return {
     all: { records, taskIds: allTaskIds },
     holdout: {
       records: records.filter((record) => holdoutSet.has(record.taskId)),
@@ -49,6 +49,10 @@ function buildPairStats({ records, experimentGroups, manifest }) {
       taskIds: manifest.holdout.tuningTaskIds,
     },
   };
+}
+
+function buildPairStats({ records, experimentGroups, manifest }) {
+  const scopes = buildScopes(records, manifest);
   const pairStats = {};
   for (const [scope, scoped] of Object.entries(scopes)) {
     pairStats[scope] = Object.fromEntries(
@@ -65,6 +69,39 @@ function buildPairStats({ records, experimentGroups, manifest }) {
     );
   }
   return pairStats;
+}
+
+function orderedExperimentGroups(experimentGroups, groups) {
+  return [...experimentGroups].sort((left, right) => {
+    const leftRules = groups[left]?.rules;
+    const rightRules = groups[right]?.rules;
+    if (typeof leftRules === "number" && typeof rightRules === "number" && leftRules !== rightRules) {
+      return leftRules - rightRules;
+    }
+    return left.localeCompare(right);
+  });
+}
+
+function buildIncrementalPairStats({ records, experimentGroups, groups, manifest }) {
+  const ordered = orderedExperimentGroups(experimentGroups, groups);
+  if (ordered.length < 2) return {};
+  const scopes = buildScopes(records, manifest);
+  const incrementalPairStats = {};
+  for (const [scope, scoped] of Object.entries(scopes)) {
+    incrementalPairStats[scope] = {};
+    for (let index = 0; index < ordered.length - 1; index += 1) {
+      const baselineGroup = ordered[index];
+      const experimentGroup = ordered[index + 1];
+      incrementalPairStats[scope][`${experimentGroup}_vs_${baselineGroup}`] = computePairedStats({
+        records: scoped.records,
+        baselineGroup,
+        experimentGroup,
+        taskIds: scoped.taskIds,
+        scope,
+      });
+    }
+  }
+  return incrementalPairStats;
 }
 
 function buildMetrics(records, groupNames) {
@@ -115,6 +152,7 @@ export function buildEvaluationReport({ records, groups, manifest }) {
     groupDefinitions: groups,
     manifest,
     pairStats: buildPairStats({ records, experimentGroups, manifest }),
+    incrementalPairStats: buildIncrementalPairStats({ records, experimentGroups, groups, manifest }),
     metrics: buildMetrics(records, groupNames),
     strata: buildStrata(records, groupNames),
     excluded: {

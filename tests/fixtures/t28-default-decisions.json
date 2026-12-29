@@ -1,0 +1,2863 @@
+{
+  "schemaVersion": 1,
+  "ticket": "T28",
+  "issue": 29,
+  "generatedBy": "tests/t28-evaluation.test.mjs",
+  "provenance": {
+    "kind": "offline-engineering-decision",
+    "realModelResults": "not-run",
+    "benefitClaimed": false,
+    "defaultReleaseApproved": false,
+    "paidRequestsRun": false,
+    "externalModelsCalled": false,
+    "note": "本文件只汇总离线工程验收、兼容性限制与待验证状态；不包含真实模型评测结果，不宣称提质或净收益，不批准默认发布。"
+  },
+  "authorization": {
+    "realModelEvaluation": {
+      "authorized": false,
+      "costApproved": false,
+      "sampleSizeApproved": false,
+      "minimumMeaningfulGainApproved": false,
+      "costCapApproved": false,
+      "blockers": [
+        "real-model-evaluation-not-authorized",
+        "budget-not-approved",
+        "sample-size-not-approved",
+        "minimum-meaningful-gain-not-approved",
+        "cost-cap-not-approved"
+      ]
+    }
+  },
+  "groups": {
+    "baseline": {
+      "rules": 0,
+      "ruleGroups": [],
+      "evaluationOnly": true
+    },
+    "a33": {
+      "rules": 33,
+      "ruleGroups": [
+        "F",
+        "R"
+      ],
+      "evaluationOnly": true
+    },
+    "b79": {
+      "rules": 79,
+      "ruleGroups": [
+        "F",
+        "R",
+        "E"
+      ],
+      "evaluationOnly": true
+    }
+  },
+  "offlineEvaluation": {
+    "command": "node eval/cli.mjs verify",
+    "sample": "eval/samples/known-answer.json",
+    "provenanceKind": "offline-synthetic-fixture",
+    "realModelResults": "not-run",
+    "claimsNetBenefit": false,
+    "threeGroups": [
+      "baseline",
+      "a33",
+      "b79"
+    ],
+    "note": "离线合成样例只校验三组选择、工作区隔离、独立评分和报告；不是真实模型成绩，不证明效果。"
+  },
+  "compatibilityLimits": {
+    "billion-context-bash-param-injection": {
+      "docReference": "docs/compatibility.md「兼容性限制与不兼容项汇总」第 1 条",
+      "summary": "billion-context 0.1.219 给 bash 执行输入注入默认 timeout:60，实际参数与模型请求不一致，扩展按改参规则静默；完整组合下 bash 规则不通过。"
+    },
+    "pi-edit-param-normalization": {
+      "docReference": "docs/compatibility.md「兼容性限制与不兼容项汇总」第 5 条",
+      "summary": "Pi 宿主会把 edit 简写参数规范化为 edits: [...]; 模型请求与执行参数不一致时扩展静默，验收使用规范 edits 参数。"
+    },
+    "pi-lens-edit-mismatch-preemption": {
+      "docReference": "docs/compatibility.md「兼容性限制与不兼容项汇总」第 3 条",
+      "summary": "pi-lens 前置拦截编辑定位失败，不产生 tool_result 事件，因此 R01 不会触发。"
+    }
+  },
+  "globalCompatibilityLimits": {
+    "pi-lens-lens-first-boundary-proposal": {
+      "docReference": "docs/compatibility.md「兼容性限制与不兼容项汇总」第 2 条",
+      "summary": "pi-lens 比 pi-modulator 先加载且在同一 turn_end 提出 pilens:finding 时，本回合提示被边界提案规则抑制；product-first 可投递。"
+    },
+    "pi-lens-offline-auto-install": {
+      "docReference": "docs/compatibility.md「兼容性限制与不兼容项汇总」第 4 条",
+      "summary": "pi-lens 默认自动安装 TypeScript 工具链；离线验收必须设置 PI_LENS_DISABLE_LSP_INSTALL=1 与 PI_LENS_DISABLE_TOOL_INSTALL=1。"
+    }
+  },
+  "rules": [
+    {
+      "id": "F01",
+      "upstreamId": "missing-path",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F01 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F01）"
+      },
+      "compatibility": {
+        "status": "verified-offline",
+        "evidence": "docs/compatibility.md",
+        "limits": []
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved"
+        ]
+      }
+    },
+    {
+      "id": "F02",
+      "upstreamId": "shell-output-compact",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F02 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F02）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F03",
+      "upstreamId": "pytest-empty-selection",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F03 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F03）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F04",
+      "upstreamId": "mypy-untyped-import",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F04 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F04）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F05",
+      "upstreamId": "ruff-package-export",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F05 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F05）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F06",
+      "upstreamId": "uv-lock-stale",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F06 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F06）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F07",
+      "upstreamId": "pnpm-workspace-root",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F07 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F07）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F08",
+      "upstreamId": "pnpm-frozen-install",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F08 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F08）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F09",
+      "upstreamId": "go-module-drift",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F09 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F09）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F10",
+      "upstreamId": "rust-lock-drift",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F10 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F10）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F11",
+      "upstreamId": "elixir-lock-mismatch",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F11 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F11）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F12",
+      "upstreamId": "elixir-test-path",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F12 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F12）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F13",
+      "upstreamId": "prisma-shadow-database",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F13 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F13）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F14",
+      "upstreamId": "prisma-failed-migration",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F14 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F14）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F15",
+      "upstreamId": "django-migration-conflict",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F15 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F15）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F16",
+      "upstreamId": "rails-pending-migration",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F16 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F16）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F17",
+      "upstreamId": "rails-irreversible",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F17 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F17）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F18",
+      "upstreamId": "next-client-hook",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F18 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F18）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F19",
+      "upstreamId": "expo-dependency-mismatch",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F19 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F19）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F20",
+      "upstreamId": "flutter-async-context",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F20 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F20）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F21",
+      "upstreamId": "compose-stopped-service",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F21 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F21）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F22",
+      "upstreamId": "terraform-stale-plan",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F22 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F22）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F23",
+      "upstreamId": "terraform-state-lock",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F23 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F23）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "F24",
+      "upstreamId": "git-push-rejected",
+      "group": "F",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（F24 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.F24）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "R01",
+      "upstreamId": "edit-mismatch",
+      "group": "R",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（R01 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.R01）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization",
+          "pi-lens-edit-mismatch-preemption"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization",
+          "compatibility-pi-lens-edit-mismatch-preemption"
+        ]
+      }
+    },
+    {
+      "id": "R02",
+      "upstreamId": "green-checkpoint",
+      "group": "R",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（R02 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.R02）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection",
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "R03",
+      "upstreamId": "ts-node-esm-import-extension",
+      "group": "R",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（R03 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.R03）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "R04",
+      "upstreamId": "esm-linker-facts",
+      "group": "R",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（R04 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.R04）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "R05",
+      "upstreamId": "zero-hit-search-fallback",
+      "group": "R",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（R05 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.R05）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "R06",
+      "upstreamId": "ochiai-failing-test-triage",
+      "group": "R",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（R06 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.R06）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection",
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "R07",
+      "upstreamId": "timeout-liveness-triage",
+      "group": "R",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（R07 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.R07）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "R08",
+      "upstreamId": "stuck-repair-tabu-ledger",
+      "group": "R",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（R08 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.R08）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection",
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "R09",
+      "upstreamId": "charnov-oscillation-reset",
+      "group": "R",
+      "evaluationGroup": "a33",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（R09 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.R09）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection",
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E01",
+      "upstreamId": "recover-truncated-write",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E01 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E01）"
+      },
+      "compatibility": {
+        "status": "verified-offline",
+        "evidence": "docs/compatibility.md",
+        "limits": []
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved"
+        ]
+      }
+    },
+    {
+      "id": "E02",
+      "upstreamId": "diff-hygiene",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E02 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E02）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E03",
+      "upstreamId": "git-unmerged",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E03 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E03）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "E04",
+      "upstreamId": "git-mixed-index",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E04 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E04）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "E05",
+      "upstreamId": "git-stage-review",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E05 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E05）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "E06",
+      "upstreamId": "git-clean-preview",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E06 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E06）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "E07",
+      "upstreamId": "diff3-conflict",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E07 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E07）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "billion-context-bash-param-injection"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-billion-context-bash-param-injection"
+        ]
+      }
+    },
+    {
+      "id": "E08",
+      "upstreamId": "typescript-safety",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E08 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E08）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E09",
+      "upstreamId": "rust-error",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E09 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E09）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E10",
+      "upstreamId": "react-hook-order",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E10 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E10）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E11",
+      "upstreamId": "react-async-effect",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E11 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E11）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E12",
+      "upstreamId": "next-client-server",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E12 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E12）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E13",
+      "upstreamId": "angular-import-scope",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E13 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E13）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E14",
+      "upstreamId": "vue-prop-mutation",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E14 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E14）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E15",
+      "upstreamId": "convex-arguments",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E15 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E15）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E16",
+      "upstreamId": "valdi-react-hook",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E16 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E16）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E17",
+      "upstreamId": "tailwind-config-removed",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E17 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E17）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E18",
+      "upstreamId": "expo-native-dependency",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E18 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E18）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E19",
+      "upstreamId": "compose-state",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E19 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E19）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E20",
+      "upstreamId": "swift-observed-object",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E20 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E20）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E21",
+      "upstreamId": "flutter-generated",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E21 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E21）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E22",
+      "upstreamId": "go-generated-edit",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E22 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E22）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E23",
+      "upstreamId": "prisma-client",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E23 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E23）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E24",
+      "upstreamId": "prisma-output-edit",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E24 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E24）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E25",
+      "upstreamId": "openapi-binding-edit",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E25 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E25）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E26",
+      "upstreamId": "openapi-input-edit",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E26 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E26）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E27",
+      "upstreamId": "codegen-provenance",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E27 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E27）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E28",
+      "upstreamId": "django-schema",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E28 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E28）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E29",
+      "upstreamId": "django-removal",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E29 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E29）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E30",
+      "upstreamId": "rails-removal",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E30 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E30）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E31",
+      "upstreamId": "rails-snapshot-edit",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E31 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E31）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E32",
+      "upstreamId": "uv-lock-edit",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E32 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E32）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E33",
+      "upstreamId": "pnpm-manager-change",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E33 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E33）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E34",
+      "upstreamId": "gradle-wrapper-checksum",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E34 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E34）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E35",
+      "upstreamId": "compose-port-binding",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E35 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E35）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E36",
+      "upstreamId": "terraform-address",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E36 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E36）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E37",
+      "upstreamId": "http-route-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E37 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E37）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E38",
+      "upstreamId": "pubsub-contract-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E38 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E38）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E39",
+      "upstreamId": "schema-query-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E39 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E39）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E40",
+      "upstreamId": "exception-contract-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E40 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E40）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E41",
+      "upstreamId": "return-shape-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E41 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E41）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E42",
+      "upstreamId": "json-wire-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E42 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E42）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E43",
+      "upstreamId": "retry-idempotency-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E43 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E43）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E44",
+      "upstreamId": "acquire-release-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E44 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E44）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E45",
+      "upstreamId": "hoare-shared-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E45 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E45）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    },
+    {
+      "id": "E46",
+      "upstreamId": "gray-async-toctou-guard",
+      "group": "E",
+      "evaluationGroup": "b79",
+      "engineering": {
+        "status": "pass",
+        "evidence": "docs/acceptance.md（E46 行）",
+        "behaviorChecks": [
+          "hit",
+          "silent",
+          "invalid"
+        ],
+        "actualResults": "tests/fixtures/t27-acceptance-actual.json（rules.E46）"
+      },
+      "compatibility": {
+        "status": "verified-offline-with-limits",
+        "evidence": "docs/compatibility.md",
+        "limits": [
+          "pi-edit-param-normalization"
+        ]
+      },
+      "defaultEnable": {
+        "status": "pending-verification",
+        "approved": false,
+        "blockers": [
+          "real-model-evaluation-not-authorized",
+          "budget-not-approved",
+          "sample-size-not-approved",
+          "minimum-meaningful-gain-not-approved",
+          "cost-cap-not-approved",
+          "compatibility-pi-edit-param-normalization"
+        ]
+      }
+    }
+  ]
+}

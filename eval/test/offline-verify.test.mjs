@@ -56,6 +56,18 @@ test("verifyOfflineSample scores fixtures and matches every synthetic known answ
   assert.equal(report.pairStats.holdout.b79.counts.rescued, 1);
   assert.equal(report.pairStats.holdout.b79.counts.lost, 1);
 
+  const incremental = report.incrementalPairStats.all.b79_vs_a33;
+  assert.equal(incremental.validPairs, 4);
+  assert.deepEqual(incremental.counts, { rescued: 2, lost: 2, bothPass: 0, bothFail: 0 });
+  assert.deepEqual(
+    incremental.excludedPairs.map((pair) => [pair.taskId, pair.reason]),
+    [["pricing-rounding", "baseline-interrupted"]],
+  );
+  assert.equal(report.incrementalPairStats.holdout.b79_vs_a33.counts.rescued, 1);
+  assert.equal(report.incrementalPairStats.holdout.b79_vs_a33.counts.lost, 1);
+  assert.equal(report.incrementalPairStats.tuning.b79_vs_a33.counts.rescued, 1);
+  assert.equal(report.incrementalPairStats.tuning.b79_vs_a33.counts.lost, 1);
+
   assert.deepEqual(report.excluded, {
     interrupted: [{ taskId: "pricing-rounding", group: "a33", reason: "request-budget-exhausted" }],
     invalid: [{ taskId: "pricing-rounding", group: "b79", reason: "workspace-missing" }],
