@@ -1,4 +1,5 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
+import { evaluateAcquireReleaseGuard } from "./acquire-release-guard.ts";
 import { evaluateAngularImportScope } from "./angular-import-scope.ts";
 import { evaluateCodegenProvenance } from "./codegen-provenance.ts";
 import { evaluateComposePortBinding } from "./compose-port-binding.ts";
@@ -51,6 +52,7 @@ import { evaluateRailsRemoval } from "./rails-removal.ts";
 import { evaluateRailsSnapshotEdit } from "./rails-snapshot-edit.ts";
 import { evaluateReactAsyncEffect } from "./react-async-effect.ts";
 import { evaluateReactHookOrder } from "./react-hook-order.ts";
+import { evaluateRetryIdempotencyGuard } from "./retry-idempotency-guard.ts";
 import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateReturnShapeGuard } from "./return-shape-guard.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
@@ -134,6 +136,8 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateReactHookOrder(result),
     evaluateReactAsyncEffect(result),
     evaluateNextClientServer(result),
+    evaluateRetryIdempotencyGuard(result),
+    evaluateAcquireReleaseGuard(result),
     evaluateAngularImportScope(result),
     evaluateVuePropMutation(result),
     evaluateConvexArguments(result),
