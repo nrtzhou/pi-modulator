@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import test from "node:test";
 import {
   assertPiBaseline,
@@ -13,6 +15,7 @@ import {
   contextEditEntriesInSession,
   createT26Project,
   readSessionEntries,
+  repoRoot,
   runT26Install,
   runT26Pi,
   runT26PiConfig,
@@ -72,7 +75,7 @@ test("T26 lifecycle: temporary load, install, disable, remove, new-session fallb
     assert.equal(install.status, 0, install.stderr);
     const installedSettings = project.readSettings();
     assert.equal(installedSettings.packages.length, 1);
-    assert.match(String(installedSettings.packages[0]), /pi-modulator-wt\/t26$/);
+    assert.equal(realpathSync(resolve(project.agentDir, String(installedSettings.packages[0]))), realpathSync(repoRoot));
 
     const installed = runT26Pi(project, { responses: RESPONSES, product: "installed", discovery: true });
     assertDeliveredJson(installed);
