@@ -54,6 +54,7 @@ export interface VerifiedTurn {
   durationMs: number;
   exitCode: number | undefined;
   bashOutput: string | undefined;
+  timeoutSeconds: number | undefined;
   branch: SessionEntry[];
   contextEntries: ContextEntry[];
   contextMessages: SessionMessage[];

@@ -7,6 +7,7 @@ import {
   isBuiltinTool,
   parseTextBlocks,
   verifyBashNativeText,
+  verifyBashTimeoutText,
   verifyObservedPrefix,
 } from "./tools.ts";
 import { isObservedToolName, type ContentBlock, type ObservedToolName, type ToolObservation, type TurnStage, type VerifiedTurn } from "./types.ts";
@@ -32,6 +33,7 @@ interface ValidatedObservation {
   content: ContentBlock[];
   exitCode: number | undefined;
   bashOutput: string | undefined;
+  timeoutSeconds: number | undefined;
 }
 
 function extractSingleToolCall(message: Record<string, unknown>): ToolCallSummary | null {
@@ -113,15 +115,22 @@ function validateObservation(
   const exitCode = observation.toolName === "bash" ? verifyBashNativeText(observation) : undefined;
   let resolvedExitCode: number | undefined;
   let bashOutput: string | undefined;
+  let timeoutSeconds: number | undefined;
   if (observation.toolName === "bash") {
-    if (!exitCode) return null;
-    if (observation.isError !== (exitCode.exitCode !== 0)) return null;
-    resolvedExitCode = exitCode.exitCode;
-    bashOutput = exitCode.output;
+    if (exitCode) {
+      if (observation.isError !== (exitCode.exitCode !== 0)) return null;
+      resolvedExitCode = exitCode.exitCode;
+      bashOutput = exitCode.output;
+    } else {
+      const timeout = verifyBashTimeoutText(observation);
+      if (!timeout) return null;
+      timeoutSeconds = timeout.timeoutSeconds;
+      bashOutput = timeout.output;
+    }
   } else {
     resolvedExitCode = extractExitCode(observation.structured);
   }
-  return { isError, content, exitCode: resolvedExitCode, bashOutput };
+  return { isError, content, exitCode: resolvedExitCode, bashOutput, timeoutSeconds };
 }
 
 function entryMessageMatches(
@@ -229,6 +238,7 @@ export function verifyTurn(
     durationMs: envelope.durationMs,
     exitCode: validated.exitCode,
     bashOutput: validated.bashOutput,
+    timeoutSeconds: validated.timeoutSeconds,
     branch: state.branch,
     contextEntries: state.contextEntries,
     contextMessages: state.contextMessages,

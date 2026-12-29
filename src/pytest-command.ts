@@ -1,6 +1,6 @@
 const MAX_COMMAND_LENGTH = 4096;
 
-function tokenizeSimpleCommand(command: string): string[] | null {
+export function tokenizeSimpleCommand(command: string): string[] | null {
   const tokens: string[] = [];
   let current = "";
   let started = false;
@@ -50,7 +50,7 @@ function tokenizeSimpleCommand(command: string): string[] | null {
 const TOOL_LAUNCHERS = new Set(["uv", "poetry", "pdm", "pipenv", "pipx"]);
 const PYTHON_BINARY = /^(?:python(?:\d+(?:\.\d+)?)?)$/;
 
-function safeExecutablePath(token: string): string | null {
+export function safeExecutablePath(token: string): string | null {
   const normalized = token.replaceAll("\\", "/");
   if (normalized.startsWith("./") || normalized.startsWith("../") || normalized.includes("/../")) return null;
   if (!/^[A-Za-z0-9._+@/-]+$/.test(normalized)) return null;
