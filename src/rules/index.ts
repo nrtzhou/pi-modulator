@@ -28,6 +28,7 @@ import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
+import { evaluateStuckRepairTabuLedger } from "./stuck-repair-tabu-ledger.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
 import { evaluateTsNodeEsmImportExtension } from "./ts-node-esm-import-extension.ts";
@@ -72,5 +73,6 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateGitCleanPreview(result),
     evaluateDiffHygiene(result),
     evaluateRecoverTruncatedWrite(result),
+    evaluateStuckRepairTabuLedger(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
