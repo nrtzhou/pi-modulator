@@ -51,12 +51,11 @@ export function summarizeMetric(values) {
   };
 }
 
-export function aggregateRecords(records) {
+function summarizeStatus(records) {
   const statusCounts = { completed: 0, interrupted: 0, invalid: 0, other: 0 };
   let completedPassed = 0;
   let completedFailed = 0;
   let completedScored = 0;
-
   for (const record of records) {
     if (record.status === "completed") {
       statusCounts.completed += 1;
@@ -75,38 +74,42 @@ export function aggregateRecords(records) {
       statusCounts.other += 1;
     }
   }
+  return { statusCounts, completedPassed, completedFailed, completedScored };
+}
 
-  const usage = {};
-  for (const metric of USAGE_METRICS) {
-    usage[metric] = summarizeMetric(records.map((record) => record.usage?.[metric]));
-  }
+function summarizeSourceMetrics(records, sourceKey, metricNames) {
+  return Object.fromEntries(
+    metricNames.map((metric) => [
+      metric,
+      summarizeMetric(records.map((record) => record[sourceKey]?.[metric])),
+    ]),
+  );
+}
 
-  const observed = {};
-  for (const metric of OBSERVED_METRICS) {
-    observed[metric] = summarizeMetric(records.map((record) => record.observed?.[metric]));
-  }
-
+function summarizeTriggeredRuns(records) {
   const triggerValues = records.map((record) =>
     normalizeMetricValue(record.observed?.triggerCount),
   );
   const knownTriggers = triggerValues.filter((value) => value !== UNKNOWN);
   const triggeredCount = knownTriggers.filter((value) => value > 0).length;
-  observed.triggeredRuns = {
+  return {
     knownCount: knownTriggers.length,
     unknownCount: triggerValues.length - knownTriggers.length,
     triggered: knownTriggers.length > 0 ? triggeredCount : UNKNOWN,
     notTriggered: knownTriggers.length > 0 ? knownTriggers.length - triggeredCount : UNKNOWN,
     complete: triggerValues.every((value) => value !== UNKNOWN),
   };
+}
 
+export function aggregateRecords(records) {
+  const status = summarizeStatus(records);
+  const observed = summarizeSourceMetrics(records, "observed", OBSERVED_METRICS);
+  observed.triggeredRuns = summarizeTriggeredRuns(records);
   return {
     runCount: records.length,
-    statusCounts,
-    completedPassed,
-    completedFailed,
-    completedScored,
-    passRate: completedScored > 0 ? completedPassed / completedScored : UNKNOWN,
-    usage,
+    ...status,
+    passRate: status.completedScored > 0 ? status.completedPassed / status.completedScored : UNKNOWN,
+    usage: summarizeSourceMetrics(records, "usage", USAGE_METRICS),
     observed,
   };
 }

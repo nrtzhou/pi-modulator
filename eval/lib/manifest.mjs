@@ -43,7 +43,7 @@ export function randomizeGroupOrder({ taskIds, groups, seed }) {
   return { seed, orders };
 }
 
-export function buildEvaluationManifest({ metadata, tasks, startingPoints, groups }) {
+function validateMetadata(metadata) {
   if (!metadata || typeof metadata !== "object") {
     throw new Error("metadata is required");
   }
@@ -53,20 +53,17 @@ export function buildEvaluationManifest({ metadata, tasks, startingPoints, group
     }
   }
   if (!Number.isInteger(metadata.randomOrderSeed)) {
-    throw new Error(`metadata.randomOrderSeed must be an integer, got ${String(metadata.randomOrderSeed)}`);
+    throw new Error(
+      `metadata.randomOrderSeed must be an integer, got ${String(metadata.randomOrderSeed)}`,
+    );
   }
-  if (!groups || typeof groups !== "object" || Object.keys(groups).length === 0) {
-    throw new Error("groups must be a non-empty group definition object");
-  }
-  if (!Array.isArray(tasks) || tasks.length === 0) {
-    throw new Error("tasks must be a non-empty array");
-  }
+}
+
+function buildStartingPointFixtures(tasks, startingPoints) {
   if (!startingPoints || typeof startingPoints !== "object") {
     throw new Error("startingPoints are required for every task");
   }
-
-  const fixtures = [];
-  for (const task of tasks) {
+  return tasks.map((task) => {
     if (task.split !== "tuning" && task.split !== "holdout") {
       throw new Error(`task ${task.id} has invalid split: ${String(task.split)}`);
     }
@@ -78,14 +75,24 @@ export function buildEvaluationManifest({ metadata, tasks, startingPoints, group
     ) {
       throw new Error(`missing starting point for task ${task.id}`);
     }
-    fixtures.push({
+    return {
       taskId: task.id,
       split: task.split,
       fixtureDigest: startingPoint.fixtureDigest,
       baseCommit: startingPoint.baseCommit,
-    });
-  }
+    };
+  });
+}
 
+export function buildEvaluationManifest({ metadata, tasks, startingPoints, groups }) {
+  validateMetadata(metadata);
+  if (!groups || typeof groups !== "object" || Object.keys(groups).length === 0) {
+    throw new Error("groups must be a non-empty group definition object");
+  }
+  if (!Array.isArray(tasks) || tasks.length === 0) {
+    throw new Error("tasks must be a non-empty array");
+  }
+  const fixtures = buildStartingPointFixtures(tasks, startingPoints);
   return {
     schemaVersion: 1,
     provenance: metadata.provenance,

@@ -42,7 +42,7 @@ function assertValidLabel(label) {
 
 function listFiles(rootDir, relativeDir = "") {
   const entries = fs.readdirSync(path.join(rootDir, relativeDir), { withFileTypes: true });
-  entries.sort((a, b) => a.name.localeCompare(b.name));
+  entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const files = [];
   for (const entry of entries) {
     if (entry.name === ".git") continue;
@@ -81,20 +81,7 @@ function resolveVariantDir(task, variant) {
   return variantDir;
 }
 
-export function materializeWorkspace({ task, rootDir, label, variant = "base" }) {
-  assertValidLabel(label);
-  const resolvedRoot = path.resolve(rootDir);
-  const workspaceDir = path.join(resolvedRoot, label);
-  if (fs.existsSync(workspaceDir)) {
-    throw new Error(`Workspace already exists: ${workspaceDir}`);
-  }
-  const variantDir = resolveVariantDir(task, variant);
-  const baseDir = path.resolve(task.baseDir);
-  const fixtureDigest = computeFixtureDigest(task);
-
-  fs.mkdirSync(resolvedRoot, { recursive: true });
-  fs.cpSync(baseDir, workspaceDir, { recursive: true });
-
+function initWorkspaceRepo(workspaceDir) {
   runGit(["init", "-q", "-b", "main"], workspaceDir);
   runGit(["add", "-A"], workspaceDir);
   runGit(
@@ -113,17 +100,36 @@ export function materializeWorkspace({ task, rootDir, label, variant = "base" })
     ],
     workspaceDir,
   );
-  const startingCommit = runGit(["rev-parse", "HEAD"], workspaceDir);
+  return runGit(["rev-parse", "HEAD"], workspaceDir);
+}
 
-  if (variantDir) {
-    fs.cpSync(variantDir, workspaceDir, { recursive: true });
-  }
-
-  const metaDir = path.join(resolvedRoot, ".eval", label);
+function createIsolatedMetaDirs(rootDir, label) {
+  const metaDir = path.join(rootDir, ".eval", label);
   const homeDir = path.join(metaDir, "home");
   const sessionDir = path.join(metaDir, "session");
   fs.mkdirSync(homeDir, { recursive: true });
   fs.mkdirSync(sessionDir, { recursive: true });
+  return { homeDir, sessionDir };
+}
+
+export function materializeWorkspace({ task, rootDir, label, variant = "base" }) {
+  assertValidLabel(label);
+  const resolvedRoot = path.resolve(rootDir);
+  const workspaceDir = path.join(resolvedRoot, label);
+  if (fs.existsSync(workspaceDir)) {
+    throw new Error(`Workspace already exists: ${workspaceDir}`);
+  }
+  const variantDir = resolveVariantDir(task, variant);
+  const baseDir = path.resolve(task.baseDir);
+  const fixtureDigest = computeFixtureDigest(task);
+
+  fs.mkdirSync(resolvedRoot, { recursive: true });
+  fs.cpSync(baseDir, workspaceDir, { recursive: true });
+  const startingCommit = initWorkspaceRepo(workspaceDir);
+  if (variantDir) {
+    fs.cpSync(variantDir, workspaceDir, { recursive: true });
+  }
+  const { homeDir, sessionDir } = createIsolatedMetaDirs(resolvedRoot, label);
 
   return {
     taskId: task.id,

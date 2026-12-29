@@ -36,6 +36,34 @@ function runNodeScript(script, workspaceDir, { timeoutMs, homeDir }) {
   });
 }
 
+function executeCheck(check, workspaceDir, { timeoutMs, homeDir }) {
+  if (!check.script || !fs.existsSync(check.script) || !fs.statSync(check.script).isFile()) {
+    return { checkId: check.id, invalidReason: "check-script-missing" };
+  }
+  const result = runNodeScript(check.script, workspaceDir, { timeoutMs, homeDir });
+  if (result.error?.code === "ETIMEDOUT") {
+    return { checkId: check.id, invalidReason: "check-timeout" };
+  }
+  if (result.error) {
+    return { checkId: check.id, invalidReason: "check-spawn-error" };
+  }
+  if (result.signal) {
+    return { checkId: check.id, invalidReason: "check-signal" };
+  }
+  if (typeof result.status !== "number") {
+    return { checkId: check.id, invalidReason: "check-spawn-error" };
+  }
+  return {
+    checkResult: {
+      id: check.id,
+      role: check.role ?? "behavior",
+      passed: result.status === 0,
+      exitCode: result.status,
+      output: result.status === 0 ? "" : boundedOutput(result),
+    },
+  };
+}
+
 export function scoreWorkspace({ workspaceDir, checks, timeoutMs = 30000, homeDir }) {
   if (!Array.isArray(checks) || checks.length === 0) {
     throw new Error("scoreWorkspace requires at least one behavior check");
@@ -46,59 +74,17 @@ export function scoreWorkspace({ workspaceDir, checks, timeoutMs = 30000, homeDi
 
   const results = [];
   for (const check of checks) {
-    if (!check.script || !fs.existsSync(check.script) || !fs.statSync(check.script).isFile()) {
+    const outcome = executeCheck(check, workspaceDir, { timeoutMs, homeDir });
+    if (outcome.invalidReason) {
       return {
         status: "invalid",
-        reason: "check-script-missing",
-        checkId: check.id,
+        reason: outcome.invalidReason,
+        checkId: outcome.checkId,
         passed: null,
         checks: results,
       };
     }
-    const result = runNodeScript(check.script, workspaceDir, { timeoutMs, homeDir });
-    if (result.error?.code === "ETIMEDOUT") {
-      return {
-        status: "invalid",
-        reason: "check-timeout",
-        checkId: check.id,
-        passed: null,
-        checks: results,
-      };
-    }
-    if (result.error) {
-      return {
-        status: "invalid",
-        reason: "check-spawn-error",
-        checkId: check.id,
-        passed: null,
-        checks: results,
-      };
-    }
-    if (result.signal) {
-      return {
-        status: "invalid",
-        reason: "check-signal",
-        checkId: check.id,
-        passed: null,
-        checks: results,
-      };
-    }
-    if (typeof result.status !== "number") {
-      return {
-        status: "invalid",
-        reason: "check-spawn-error",
-        checkId: check.id,
-        passed: null,
-        checks: results,
-      };
-    }
-    results.push({
-      id: check.id,
-      role: check.role ?? "behavior",
-      passed: result.status === 0,
-      exitCode: result.status,
-      output: result.status === 0 ? "" : boundedOutput(result),
-    });
+    results.push(outcome.checkResult);
   }
 
   return {

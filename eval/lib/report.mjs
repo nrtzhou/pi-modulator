@@ -9,18 +9,7 @@ const STRATA_DIMENSIONS = {
   extensionLoaded: "metadata.extensionLoaded",
 };
 
-function excludedEntries(records, status) {
-  return records
-    .filter((record) => record.status === status)
-    .map((record) => ({
-      taskId: record.taskId,
-      group: record.group,
-      reason: record.reason ?? UNKNOWN,
-    }))
-    .sort((a, b) => a.taskId.localeCompare(b.taskId) || a.group.localeCompare(b.group));
-}
-
-export function buildEvaluationReport({ records, groups, manifest }) {
+function validateReportInputs({ records, groups, manifest }) {
   if (!manifest || typeof manifest !== "object") {
     throw new Error("manifest is required");
   }
@@ -30,11 +19,11 @@ export function buildEvaluationReport({ records, groups, manifest }) {
   if (!Array.isArray(records)) {
     throw new Error("records must be an array");
   }
-
-  const groupNames = Object.keys(groups);
-  const groupSet = new Set(groupNames);
-  const allTaskIds = manifest.startingPoint.fixtures.map((fixture) => fixture.taskId);
-  const taskSet = new Set(allTaskIds);
+  const groupSet = new Set(Object.keys(groups));
+  if (!groupSet.has(BASELINE_GROUP)) {
+    throw new Error("group definitions must include the baseline group");
+  }
+  const taskSet = new Set(manifest.startingPoint.fixtures.map((fixture) => fixture.taskId));
   for (const record of records) {
     if (!taskSet.has(record.taskId)) {
       throw new Error(`Unknown task ${record.taskId} not present in manifest fixtures`);
@@ -43,28 +32,23 @@ export function buildEvaluationReport({ records, groups, manifest }) {
       throw new Error(`Unknown group ${record.group} not present in group definitions`);
     }
   }
-  if (!groupSet.has(BASELINE_GROUP)) {
-    throw new Error("group definitions must include the baseline group");
-  }
+}
 
-  const experimentGroups = groupNames.filter((group) => group !== BASELINE_GROUP);
-  const holdoutTaskIds = manifest.holdout.taskIds;
-  const tuningTaskIds = manifest.holdout.tuningTaskIds;
-  const holdoutSet = new Set(holdoutTaskIds);
-  const tuningSet = new Set(tuningTaskIds);
-
+function buildPairStats({ records, experimentGroups, manifest }) {
+  const allTaskIds = manifest.startingPoint.fixtures.map((fixture) => fixture.taskId);
+  const holdoutSet = new Set(manifest.holdout.taskIds);
+  const tuningSet = new Set(manifest.holdout.tuningTaskIds);
   const scopes = {
     all: { records, taskIds: allTaskIds },
     holdout: {
       records: records.filter((record) => holdoutSet.has(record.taskId)),
-      taskIds: holdoutTaskIds,
+      taskIds: manifest.holdout.taskIds,
     },
     tuning: {
       records: records.filter((record) => tuningSet.has(record.taskId)),
-      taskIds: tuningTaskIds,
+      taskIds: manifest.holdout.tuningTaskIds,
     },
   };
-
   const pairStats = {};
   for (const [scope, scoped] of Object.entries(scopes)) {
     pairStats[scope] = Object.fromEntries(
@@ -80,8 +64,11 @@ export function buildEvaluationReport({ records, groups, manifest }) {
       ]),
     );
   }
+  return pairStats;
+}
 
-  const metrics = {
+function buildMetrics(records, groupNames) {
+  return {
     overall: aggregateRecords(records),
     byGroup: Object.fromEntries(
       groupNames.map((group) => [
@@ -90,7 +77,9 @@ export function buildEvaluationReport({ records, groups, manifest }) {
       ]),
     ),
   };
+}
 
+function buildStrata(records, groupNames) {
   const strata = {};
   for (const [dimension, keyPath] of Object.entries(STRATA_DIMENSIONS)) {
     const rows = [];
@@ -102,15 +91,32 @@ export function buildEvaluationReport({ records, groups, manifest }) {
     }
     strata[dimension] = rows;
   }
+  return strata;
+}
 
+function excludedEntries(records, status) {
+  return records
+    .filter((record) => record.status === status)
+    .map((record) => ({
+      taskId: record.taskId,
+      group: record.group,
+      reason: record.reason ?? UNKNOWN,
+    }))
+    .sort((a, b) => a.taskId.localeCompare(b.taskId) || a.group.localeCompare(b.group));
+}
+
+export function buildEvaluationReport({ records, groups, manifest }) {
+  validateReportInputs({ records, groups, manifest });
+  const groupNames = Object.keys(groups);
+  const experimentGroups = groupNames.filter((group) => group !== BASELINE_GROUP);
   return {
     schemaVersion: 1,
     provenance: manifest.provenance,
     groupDefinitions: groups,
     manifest,
-    pairStats,
-    metrics,
-    strata,
+    pairStats: buildPairStats({ records, experimentGroups, manifest }),
+    metrics: buildMetrics(records, groupNames),
+    strata: buildStrata(records, groupNames),
     excluded: {
       interrupted: excludedEntries(records, "interrupted"),
       invalid: excludedEntries(records, "invalid"),

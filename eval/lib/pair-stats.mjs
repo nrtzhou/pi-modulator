@@ -13,6 +13,13 @@ const LANCZOS_COEFFICIENTS = [
   1.5056327351493116e-7,
 ];
 
+const COUNT_KEY_BY_OUTCOME = {
+  rescued: "rescued",
+  lost: "lost",
+  "both-pass": "bothPass",
+  "both-fail": "bothFail",
+};
+
 function logGamma(z) {
   if (z < 0.5) {
     return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
@@ -131,16 +138,7 @@ function exclusionReason(status, prefix) {
   return `${prefix}-${status || UNKNOWN}`;
 }
 
-export function computePairedStats({
-  records,
-  baselineGroup = "baseline",
-  experimentGroup,
-  taskIds,
-  scope = "all",
-}) {
-  if (!experimentGroup) {
-    throw new Error("experimentGroup is required");
-  }
+function indexGroupRecords(records, baselineGroup, experimentGroup) {
   const baselineMap = new Map();
   const experimentMap = new Map();
   for (const record of records) {
@@ -153,99 +151,66 @@ export function computePairedStats({
     }
     map.set(record.taskId, record);
   }
+  return { baselineMap, experimentMap };
+}
 
-  const candidates =
-    taskIds ?? [...new Set([...baselineMap.keys(), ...experimentMap.keys()])].sort();
+function exclusionPair(taskId, baseline, experiment, reason) {
+  return {
+    taskId,
+    reason,
+    baselineStatus: baseline?.status ?? "missing",
+    baselineReason: baseline?.reason ?? null,
+    experimentStatus: experiment?.status ?? "missing",
+    experimentReason: experiment?.reason ?? null,
+  };
+}
 
-  const pairs = [];
-  const excludedPairs = [];
-  const counts = { rescued: 0, lost: 0, bothPass: 0, bothFail: 0 };
+function pairOutcome(baselinePassed, experimentPassed) {
+  if (!baselinePassed && experimentPassed) return "rescued";
+  if (baselinePassed && !experimentPassed) return "lost";
+  if (baselinePassed && experimentPassed) return "both-pass";
+  return "both-fail";
+}
 
-  for (const taskId of candidates) {
-    const baseline = baselineMap.get(taskId);
-    const experiment = experimentMap.get(taskId);
-    if (!baseline || !experiment) {
-      excludedPairs.push({
+function evaluatePair(taskId, baseline, experiment) {
+  if (!baseline || !experiment) {
+    return {
+      excluded: exclusionPair(
         taskId,
-        reason: !baseline ? "missing-baseline-run" : "missing-experiment-run",
-        baselineStatus: baseline?.status ?? "missing",
-        baselineReason: baseline?.reason ?? null,
-        experimentStatus: experiment?.status ?? "missing",
-        experimentReason: experiment?.reason ?? null,
-      });
-      continue;
-    }
-    if (baseline.status !== "completed" || experiment.status !== "completed") {
-      const baselineFailed = baseline.status !== "completed";
-      excludedPairs.push({
-        taskId,
-        reason: baselineFailed
-          ? exclusionReason(baseline.status, "baseline")
-          : exclusionReason(experiment.status, "experiment"),
-        baselineStatus: baseline.status,
-        baselineReason: baseline.reason ?? null,
-        experimentStatus: experiment.status,
-        experimentReason: experiment.reason ?? null,
-      });
-      continue;
-    }
-    if (typeof baseline.passed !== "boolean" || typeof experiment.passed !== "boolean") {
-      excludedPairs.push({
-        taskId,
-        reason:
-          typeof baseline.passed !== "boolean"
-            ? "missing-baseline-score"
-            : "missing-experiment-score",
-        baselineStatus: baseline.status,
-        baselineReason: baseline.reason ?? null,
-        experimentStatus: experiment.status,
-        experimentReason: experiment.reason ?? null,
-      });
-      continue;
-    }
-
-    let outcome;
-    if (!baseline.passed && experiment.passed) {
-      outcome = "rescued";
-      counts.rescued += 1;
-    } else if (baseline.passed && !experiment.passed) {
-      outcome = "lost";
-      counts.lost += 1;
-    } else if (baseline.passed && experiment.passed) {
-      outcome = "both-pass";
-      counts.bothPass += 1;
-    } else {
-      outcome = "both-fail";
-      counts.bothFail += 1;
-    }
-    pairs.push({
+        baseline,
+        experiment,
+        !baseline ? "missing-baseline-run" : "missing-experiment-run",
+      ),
+    };
+  }
+  if (baseline.status !== "completed" || experiment.status !== "completed") {
+    const reason =
+      baseline.status !== "completed"
+        ? exclusionReason(baseline.status, "baseline")
+        : exclusionReason(experiment.status, "experiment");
+    return { excluded: exclusionPair(taskId, baseline, experiment, reason) };
+  }
+  if (typeof baseline.passed !== "boolean" || typeof experiment.passed !== "boolean") {
+    const reason =
+      typeof baseline.passed !== "boolean"
+        ? "missing-baseline-score"
+        : "missing-experiment-score";
+    return { excluded: exclusionPair(taskId, baseline, experiment, reason) };
+  }
+  return {
+    pair: {
       taskId,
       split: experiment.split ?? baseline.split ?? UNKNOWN,
       baselinePassed: baseline.passed,
       experimentPassed: experiment.passed,
-      outcome,
-    });
-  }
+      outcome: pairOutcome(baseline.passed, experiment.passed),
+    },
+  };
+}
 
-  const validPairs = pairs.length;
-  const baselinePassed = counts.bothPass + counts.lost;
-  const experimentPassed = counts.bothPass + counts.rescued;
-
-  let passRate;
+function buildUncertainty(counts, validPairs) {
   if (validPairs === 0) {
-    passRate = {
-      baseline: {
-        passed: 0,
-        total: 0,
-        rate: UNKNOWN,
-        ci95: { lower: UNKNOWN, upper: UNKNOWN },
-      },
-      experiment: {
-        passed: 0,
-        total: 0,
-        rate: UNKNOWN,
-        ci95: { lower: UNKNOWN, upper: UNKNOWN },
-      },
+    return {
       difference: UNKNOWN,
       differenceCi95: {
         method: "exact-conditional-clopper-pearson",
@@ -254,54 +219,109 @@ export function computePairedStats({
       },
       mcnemarExactPValue: UNKNOWN,
     };
-  } else {
-    const baselineRate = baselinePassed / validPairs;
-    const experimentRate = experimentPassed / validPairs;
-    const difference = (counts.rescued - counts.lost) / validPairs;
-    const discordant = counts.rescued + counts.lost;
-    let differenceCi95;
-    if (discordant === 0) {
-      differenceCi95 = {
+  }
+  const discordant = counts.rescued + counts.lost;
+  const difference = (counts.rescued - counts.lost) / validPairs;
+  const mcnemarExactPValue = exactMcNemarPValue(counts.rescued, counts.lost);
+  if (discordant === 0) {
+    return {
+      difference,
+      differenceCi95: {
         method: "exact-conditional-clopper-pearson",
         status: UNKNOWN,
         reason: "no-discordant-pairs",
-      };
-    } else {
-      const discordantInterval = clopperPearson(counts.rescued, discordant);
-      const scale = discordant / validPairs;
-      differenceCi95 = {
-        method: "exact-conditional-clopper-pearson",
-        status: "known",
-        lower: (2 * discordantInterval.lower - 1) * scale,
-        upper: (2 * discordantInterval.upper - 1) * scale,
-      };
-    }
-    passRate = {
-      baseline: {
-        passed: baselinePassed,
-        total: validPairs,
-        rate: baselineRate,
-        ci95: wilsonInterval(baselinePassed, validPairs),
       },
-      experiment: {
-        passed: experimentPassed,
-        total: validPairs,
-        rate: experimentRate,
-        ci95: wilsonInterval(experimentPassed, validPairs),
-      },
-      difference,
-      differenceCi95,
-      mcnemarExactPValue: exactMcNemarPValue(counts.rescued, counts.lost),
+      mcnemarExactPValue,
     };
   }
+  const discordantInterval = clopperPearson(counts.rescued, discordant);
+  const scale = discordant / validPairs;
+  return {
+    difference,
+    differenceCi95: {
+      method: "exact-conditional-clopper-pearson",
+      status: "known",
+      lower: (2 * discordantInterval.lower - 1) * scale,
+      upper: (2 * discordantInterval.upper - 1) * scale,
+    },
+    mcnemarExactPValue,
+  };
+}
 
+function buildPassRate(counts, validPairs) {
+  if (validPairs === 0) {
+    return {
+      baseline: {
+        passed: 0,
+        total: 0,
+        rate: UNKNOWN,
+        ci95: { lower: UNKNOWN, upper: UNKNOWN },
+      },
+      experiment: {
+        passed: 0,
+        total: 0,
+        rate: UNKNOWN,
+        ci95: { lower: UNKNOWN, upper: UNKNOWN },
+      },
+      ...buildUncertainty(counts, 0),
+    };
+  }
+  const baselinePassed = counts.bothPass + counts.lost;
+  const experimentPassed = counts.bothPass + counts.rescued;
+  return {
+    baseline: {
+      passed: baselinePassed,
+      total: validPairs,
+      rate: baselinePassed / validPairs,
+      ci95: wilsonInterval(baselinePassed, validPairs),
+    },
+    experiment: {
+      passed: experimentPassed,
+      total: validPairs,
+      rate: experimentPassed / validPairs,
+      ci95: wilsonInterval(experimentPassed, validPairs),
+    },
+    ...buildUncertainty(counts, validPairs),
+  };
+}
+
+export function computePairedStats({
+  records,
+  baselineGroup = "baseline",
+  experimentGroup,
+  taskIds,
+  scope = "all",
+}) {
+  if (!experimentGroup) {
+    throw new Error("experimentGroup is required");
+  }
+  const { baselineMap, experimentMap } = indexGroupRecords(
+    records,
+    baselineGroup,
+    experimentGroup,
+  );
+  const candidates =
+    taskIds ?? [...new Set([...baselineMap.keys(), ...experimentMap.keys()])].sort();
+  const pairs = [];
+  const excludedPairs = [];
+  const counts = { rescued: 0, lost: 0, bothPass: 0, bothFail: 0 };
+  for (const taskId of candidates) {
+    const result = evaluatePair(taskId, baselineMap.get(taskId), experimentMap.get(taskId));
+    if (result.excluded) {
+      excludedPairs.push(result.excluded);
+      continue;
+    }
+    pairs.push(result.pair);
+    counts[COUNT_KEY_BY_OUTCOME[result.pair.outcome]] += 1;
+  }
+  const validPairs = pairs.length;
   return {
     baselineGroup,
     experiment: experimentGroup,
     scope,
     validPairs,
     counts,
-    passRate,
+    passRate: buildPassRate(counts, validPairs),
     pairs,
     excludedPairs,
   };
