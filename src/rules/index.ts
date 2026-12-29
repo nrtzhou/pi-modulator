@@ -27,11 +27,15 @@ import { evaluateGreenCheckpoint } from "./green-checkpoint.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
 import { evaluateNextClientHook } from "./next-client-hook.ts";
+import { evaluateOpenApiBindingEdit } from "./openapi-binding-edit.ts";
+import { evaluateOpenApiInputEdit } from "./openapi-input-edit.ts";
 import { evaluateNextClientServer } from "./next-client-server.ts";
 import { evaluateOchiaiFailingTestTriage } from "./ochiai-failing-test-triage.ts";
 import { evaluatePnpmFrozenInstall } from "./pnpm-frozen-install.ts";
 import { evaluatePnpmWorkspaceRoot } from "./pnpm-workspace-root.ts";
+import { evaluatePrismaClient } from "./prisma-client.ts";
 import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
+import { evaluatePrismaOutputEdit } from "./prisma-output-edit.ts";
 import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
@@ -100,6 +104,10 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateDiffHygiene(result),
     evaluateSwiftObservedObject(result),
     evaluateRecoverTruncatedWrite(result),
+    evaluatePrismaClient(result),
+    evaluatePrismaOutputEdit(result),
+    evaluateOpenApiBindingEdit(result),
+    evaluateOpenApiInputEdit(result),
     evaluateFlutterGenerated(result),
     evaluateGoGeneratedEdit(result),
     evaluateCodegenProvenance(result),
