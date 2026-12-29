@@ -4,6 +4,7 @@ import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts"
 import { evaluateEditMismatch } from "./edit-mismatch.ts";
 import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
 import { evaluateElixirTestPath } from "./elixir-test-path.ts";
+import { evaluateEsmLinkerFacts } from "./esm-linker-facts.ts";
 import { evaluateExpoDependencyMismatch } from "./expo-dependency-mismatch.ts";
 import { evaluateFlutterAsyncContext } from "./flutter-async-context.ts";
 import { evaluateGitPushRejected } from "./git-push-rejected.ts";
@@ -23,6 +24,7 @@ import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
+import { evaluateTsNodeEsmImportExtension } from "./ts-node-esm-import-extension.ts";
 import { evaluateTimeoutLivenessTriage } from "./timeout-liveness-triage.ts";
 import { evaluateUvLockStale } from "./uv-lock-stale.ts";
 import { evaluateZeroHitSearchFallback } from "./zero-hit-search-fallback.ts";
@@ -56,5 +58,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateMissingPath(result),
     evaluateEditMismatch(result),
     evaluateZeroHitSearchFallback(result),
+    evaluateEsmLinkerFacts(result),
+    evaluateTsNodeEsmImportExtension(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
