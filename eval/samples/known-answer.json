@@ -526,6 +526,62 @@
         }
       }
     },
+    "incrementalPairStats": {
+      "all": {
+        "b79_vs_a33": {
+          "validPairs": 4,
+          "counts": { "rescued": 2, "lost": 2, "bothPass": 0, "bothFail": 0 },
+          "passRate": {
+            "baseline": 0.5,
+            "experiment": 0.5,
+            "difference": 0,
+            "mcnemarExactPValue": 1,
+            "differenceCi95Status": "known"
+          },
+          "excludedPairs": [
+            {
+              "taskId": "pricing-rounding",
+              "reason": "baseline-interrupted",
+              "experimentReason": "workspace-missing"
+            }
+          ]
+        }
+      },
+      "holdout": {
+        "b79_vs_a33": {
+          "validPairs": 2,
+          "counts": { "rescued": 1, "lost": 1, "bothPass": 0, "bothFail": 0 },
+          "passRate": {
+            "baseline": 0.5,
+            "experiment": 0.5,
+            "difference": 0,
+            "mcnemarExactPValue": 1,
+            "differenceCi95Status": "known"
+          },
+          "excludedPairs": []
+        }
+      },
+      "tuning": {
+        "b79_vs_a33": {
+          "validPairs": 2,
+          "counts": { "rescued": 1, "lost": 1, "bothPass": 0, "bothFail": 0 },
+          "passRate": {
+            "baseline": 0.5,
+            "experiment": 0.5,
+            "difference": 0,
+            "mcnemarExactPValue": 1,
+            "differenceCi95Status": "known"
+          },
+          "excludedPairs": [
+            {
+              "taskId": "pricing-rounding",
+              "reason": "baseline-interrupted",
+              "experimentReason": "workspace-missing"
+            }
+          ]
+        }
+      }
+    },
     "excludedRuns": {
       "interrupted": [
         { "taskId": "pricing-rounding", "group": "a33", "reason": "request-budget-exhausted" }

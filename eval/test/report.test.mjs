@@ -155,6 +155,21 @@ test("buildEvaluationReport reports paired statistics per experiment, scope and 
   assert.equal(report.pairStats.tuning.b79.validPairs, 1);
   assert.equal(report.pairStats.tuning.b79.pairs[0].outcome, "rescued");
 
+  const incrementalAll = report.incrementalPairStats.all.b79_vs_a33;
+  assert.equal(incrementalAll.validPairs, 2);
+  assert.deepEqual(incrementalAll.counts, { rescued: 1, lost: 1, bothPass: 0, bothFail: 0 });
+  assert.deepEqual(
+    incrementalAll.excludedPairs.map((pair) => [pair.taskId, pair.reason]),
+    [
+      ["t1", "missing-experiment-run"],
+      ["t4", "baseline-interrupted"],
+    ],
+  );
+  assert.equal(report.incrementalPairStats.holdout.b79_vs_a33.validPairs, 1);
+  assert.equal(report.incrementalPairStats.holdout.b79_vs_a33.counts.lost, 1);
+  assert.equal(report.incrementalPairStats.tuning.b79_vs_a33.validPairs, 1);
+  assert.equal(report.incrementalPairStats.tuning.b79_vs_a33.counts.rescued, 1);
+
   assert.deepEqual(report.excluded.interrupted, [
     { taskId: "t4", group: "a33", reason: "request-budget-exhausted" },
   ]);

@@ -116,7 +116,7 @@ eval/
 ## 统计与报告口径
 
 - **主指标**：所有有效配对任务中，实验组最终工作区通过独立行为验收且既有行为无回归的比例。**有效配对包含未触发任务**（样例中 `a33`/`b79` 各含一个 `triggerCount = 0` 的有效配对）；不按触发与否、模型自报或提示命中数筛选分母。
-- **配对分类**：对 `a33` 与 `b79` 分别相对 `baseline` 统计 `rescued`（救回）、`lost`（丢失）、`bothPass`（同过）、`bothFail`（同败）。
+- **配对分类**：对 `a33` 与 `b79` 分别相对 `baseline` 统计 `rescued`（救回）、`lost`（丢失）、`bothPass`（同过）、`bothFail`（同败）。`incrementalPairStats` 另给出相邻实验组 `b79_vs_a33` 的配对对照，用于比较「仅 33 项失败恢复」与「全部 79 项」的三组净收益；作用域同样为 `all` / `holdout` / `tuning`。
 - **排除项**：`interrupted`、`invalid`、缺失运行/缺失评分均不进入有效配对，单独列出任务、组别与原因；不选择性丢弃失败。
 - **不确定性**：各组通过率给出 Wilson 95% 区间；配对差值给出点估计与基于不一致对的精确条件 Clopper–Pearson 95% 区间（无不一致对时标为 `unknown` / `no-discordant-pairs`），并给出精确双侧 McNemar p 值。零有效配对时相关比率与区间为 `unknown`，不写作 0。
 - **分报**：`pairStats` 分别输出 `all`、`holdout`、`tuning`；`strata` 按 `triggerMode`（自然/强制/不适用）、`role`（主会话/worker）、`extensionLoaded`（实际加载/未加载）逐组分开；缺失分层字段归入 `unknown`，不误当 `false`。

@@ -20,43 +20,64 @@ function checkOutcomes(known, recordByKey, assertions) {
   }
 }
 
-function checkPairStats(known, report, assertions) {
+function checkPairedStats(stats, expected, label, assertions) {
   const { check, checkEqual, checkClose } = assertions;
+  if (!stats) {
+    check(false, `missing pair stats for ${label}`);
+    return;
+  }
+  check(
+    stats.validPairs === expected.validPairs,
+    `pair stats ${label} validPairs: expected ${expected.validPairs}, got ${stats.validPairs}`,
+  );
+  checkEqual(stats.counts, expected.counts, `pair stats ${label} counts`);
+  const expectedRate = expected.passRate ?? {};
+  const labels = [
+    ["baseline pass rate", stats.passRate.baseline.rate, expectedRate.baseline],
+    ["experiment pass rate", stats.passRate.experiment.rate, expectedRate.experiment],
+    ["difference", stats.passRate.difference, expectedRate.difference],
+    ["exact McNemar p", stats.passRate.mcnemarExactPValue, expectedRate.mcnemarExactPValue],
+  ];
+  for (const [metricLabel, actual, expectedValue] of labels) {
+    checkClose(actual, expectedValue, 1e-9, `pair stats ${label} ${metricLabel}`);
+  }
+  check(
+    stats.passRate.differenceCi95.status === expectedRate.differenceCi95Status,
+    `pair stats ${label} difference CI status: expected ${expectedRate.differenceCi95Status}, got ${stats.passRate.differenceCi95.status}`,
+  );
+  const actualExcluded = stats.excludedPairs.map((pair) => ({
+    taskId: pair.taskId,
+    reason: pair.reason,
+    experimentReason: pair.experimentReason,
+  }));
+  checkEqual(
+    actualExcluded,
+    expected.excludedPairs ?? [],
+    `pair stats ${label} excluded pairs`,
+  );
+}
+
+function checkPairStats(known, report, assertions) {
   for (const [scope, byExperiment] of Object.entries(known.pairStats ?? {})) {
     for (const [experiment, expected] of Object.entries(byExperiment)) {
-      const stats = report.pairStats?.[scope]?.[experiment];
-      if (!stats) {
-        check(false, `missing pair stats for scope ${scope}, experiment ${experiment}`);
-        continue;
-      }
-      check(
-        stats.validPairs === expected.validPairs,
-        `pair stats ${scope}/${experiment} validPairs: expected ${expected.validPairs}, got ${stats.validPairs}`,
+      checkPairedStats(
+        report.pairStats?.[scope]?.[experiment],
+        expected,
+        `${scope}/${experiment}`,
+        assertions,
       );
-      checkEqual(stats.counts, expected.counts, `pair stats ${scope}/${experiment} counts`);
-      const expectedRate = expected.passRate ?? {};
-      const labels = [
-        ["baseline pass rate", stats.passRate.baseline.rate, expectedRate.baseline],
-        ["experiment pass rate", stats.passRate.experiment.rate, expectedRate.experiment],
-        ["difference", stats.passRate.difference, expectedRate.difference],
-        ["exact McNemar p", stats.passRate.mcnemarExactPValue, expectedRate.mcnemarExactPValue],
-      ];
-      for (const [label, actual, expectedValue] of labels) {
-        checkClose(actual, expectedValue, 1e-9, `pair stats ${scope}/${experiment} ${label}`);
-      }
-      check(
-        stats.passRate.differenceCi95.status === expectedRate.differenceCi95Status,
-        `pair stats ${scope}/${experiment} difference CI status: expected ${expectedRate.differenceCi95Status}, got ${stats.passRate.differenceCi95.status}`,
-      );
-      const actualExcluded = stats.excludedPairs.map((pair) => ({
-        taskId: pair.taskId,
-        reason: pair.reason,
-        experimentReason: pair.experimentReason,
-      }));
-      checkEqual(
-        actualExcluded,
-        expected.excludedPairs ?? [],
-        `pair stats ${scope}/${experiment} excluded pairs`,
+    }
+  }
+}
+
+function checkIncrementalPairStats(known, report, assertions) {
+  for (const [scope, byPair] of Object.entries(known.incrementalPairStats ?? {})) {
+    for (const [pairKey, expected] of Object.entries(byPair)) {
+      checkPairedStats(
+        report.incrementalPairStats?.[scope]?.[pairKey],
+        expected,
+        `${scope}/${pairKey}`,
+        assertions,
       );
     }
   }
@@ -223,6 +244,7 @@ export function verifyKnownAnswers({
   );
   checkOutcomes(known, recordByKey, assertions);
   checkPairStats(known, report, assertions);
+  checkIncrementalPairStats(known, report, assertions);
   assertions.checkEqual(report.excluded, known.excludedRuns ?? {}, "excluded runs");
   checkUntriggeredValidPairs(known, report, records, assertions);
   checkLocalGreenConsumerFailures(known, recordByKey, assertions);
