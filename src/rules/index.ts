@@ -20,8 +20,10 @@ import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
 import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
+import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
+import { evaluateTimeoutLivenessTriage } from "./timeout-liveness-triage.ts";
 import { evaluateUvLockStale } from "./uv-lock-stale.ts";
 import { evaluateZeroHitSearchFallback } from "./zero-hit-search-fallback.ts";
 
@@ -49,6 +51,8 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateTerraformStalePlan(result),
     evaluateTerraformStateLock(result),
     evaluateGitPushRejected(result),
+    evaluateShellOutputCompact(result),
+    evaluateTimeoutLivenessTriage(result),
     evaluateMissingPath(result),
     evaluateEditMismatch(result),
     evaluateZeroHitSearchFallback(result),

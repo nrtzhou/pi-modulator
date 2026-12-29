@@ -74,7 +74,7 @@ export function hasUnsafeResultFlags(details: unknown, structured: unknown, extr
   return hasUnsafeFlagObject(details) || hasUnsafeFlagObject(structured) || hasUnsafeFlagObject(extra);
 }
 
-const TRUNCATION_MARKER = /\[Showing lines [^\]]*limit[^\]]*\][\s\S]*Full output:/;
+const TRUNCATION_MARKER = /\[Showing (?:lines|last) [^\]]*\]/;
 const REDACTION_MARKER = /\[REDACTED\]|<redacted>|\[redacted\]|\*\*\*REDACTED\*\*\*/i;
 
 export function hasUnsafeTextMarkers(text: string): boolean {
@@ -94,6 +94,28 @@ export function verifyBashNativeText(
   if (!first || first.type !== "text" || typeof first.text !== "string") return null;
   if (first.text !== expected.text) return null;
   return { output: expected.output, exitCode: expected.exitCode };
+}
+
+// Verify Pi's native rendering of a host-killed timeout: no structured exit code,
+// an explicit input timeout, and the matching trailing status line appended by the host.
+export function verifyBashTimeoutText(
+  observation: ToolObservation,
+): { output: string; timeoutSeconds: number } | null {
+  if (observation.toolName !== "bash" || observation.isError !== true) return null;
+  if (observation.structured !== undefined) return null;
+  if (!isPlainObject(observation.input)) return null;
+  if (typeof observation.input.command !== "string") return null;
+  const timeout = observation.input.timeout;
+  if (typeof timeout !== "number" || !Number.isFinite(timeout) || timeout <= 0) return null;
+  const first = observation.content[0];
+  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
+  const status = `Command timed out after ${timeout} seconds`;
+  if (first.text === status) return { output: "", timeoutSeconds: timeout };
+  const suffix = `\n\n${status}`;
+  if (!first.text.endsWith(suffix)) return null;
+  const output = first.text.slice(0, first.text.length - suffix.length);
+  if (output.length === 0) return null;
+  return { output, timeoutSeconds: timeout };
 }
 
 export function verifyObservedPrefix(
