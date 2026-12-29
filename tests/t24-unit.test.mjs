@@ -929,6 +929,42 @@ test("T24 E43/E44 boundaries: typed fresh locals, HTTP write methods, transactio
     [],
   );
 
+  const typedHandleBefore = [
+    "export async function openTyped(openHandle: (p: string) => Promise<Handle>, closeHandle: (h: Handle) => Promise<void>, path: string, run: (h: Handle) => Promise<void>) {",
+    "  const handle: Handle = await openHandle(path);",
+    "  await run(handle);",
+    "  await closeHandle(handle);",
+    "}",
+    "",
+  ].join("\n");
+  const typedHandleAfter = [
+    "export async function openTyped(openHandle: (p: string) => Promise<Handle>, closeHandle: (h: Handle) => Promise<void>, path: string, run: (h: Handle) => Promise<void>) {",
+    "  const handle: Handle = await openHandle(path);",
+    "  if (!run) return;",
+    "  await run(handle);",
+    "  await closeHandle(handle);",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path: "src/typed-handle.ts",
+          before: typedHandleBefore,
+          edits: [
+            {
+              oldText: "  const handle: Handle = await openHandle(path);\n  await run(handle);",
+              newText: "  const handle: Handle = await openHandle(path);\n  if (!run) return;\n  await run(handle);",
+            },
+          ],
+          reads: [readOf("src/typed-handle.ts", typedHandleBefore)],
+        }),
+      ),
+    ),
+    ["E44"],
+  );
+
   const nestedBefore = [
     "export function outer(lock, run) {",
     "  function inner() {",

@@ -134,7 +134,7 @@ function assignmentBinding(code: string, callStart: number): string | null {
   const start = Math.max(0, callStart - 120);
   const prefix = code.slice(start, callStart);
   const match =
-    /(?:^|[;{}()\n,])\s*(?:(?:const|let|var)\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:await\s+)?\s*$/.exec(
+    /(?:^|[;{}()\n,])\s*(?:(?:const|let|var)\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\s*(?::[^=;\n]{1,120})?=\s*(?:await\s+)?\s*$/.exec(
       prefix,
     );
   return match ? match[1] : null;
