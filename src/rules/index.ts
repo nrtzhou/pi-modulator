@@ -6,7 +6,9 @@ import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
 import { evaluateElixirTestPath } from "./elixir-test-path.ts";
 import { evaluateExpoDependencyMismatch } from "./expo-dependency-mismatch.ts";
 import { evaluateFlutterAsyncContext } from "./flutter-async-context.ts";
+import { evaluateGitMixedIndex } from "./git-mixed-index.ts";
 import { evaluateGitPushRejected } from "./git-push-rejected.ts";
+import { evaluateGitUnmerged } from "./git-unmerged.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
@@ -56,5 +58,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateMissingPath(result),
     evaluateEditMismatch(result),
     evaluateZeroHitSearchFallback(result),
+    evaluateGitUnmerged(result),
+    evaluateGitMixedIndex(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
