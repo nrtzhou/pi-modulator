@@ -1,0 +1,127 @@
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { countDeliveredHintsSinceUserRequest, MAX_HINTS_PER_USER_REQUEST, SOURCE_LABEL } from "./budget.ts";
+import { guardHandler } from "./errors.ts";
+import { appendRecord, createHistoryState, hasFactInHistory, resetHistory, syncHistory, type HistoryContextKey, type HistoryState } from "./history.ts";
+import { isPlainObject } from "./json.ts";
+import { isDraftWithinLimit, isHintWithinLimit } from "./limits.ts";
+import { observeToolResult } from "./observe.ts";
+import { evaluateRules } from "./rules/index.ts";
+import { isSafeContentBlocks } from "./sensitive.ts";
+import { createTurnStage, type Candidate, type ContextEditDraft, type TurnStage, type VerifiedTurn } from "./types.ts";
+import { verifyTurn } from "./verify.ts";
+
+function buildHistoryKey(ctx: ExtensionContext, branch: VerifiedTurn["branch"]): HistoryContextKey | null {
+  const cwd = typeof ctx.cwd === "string" && ctx.cwd.length > 0 ? ctx.cwd : ctx.sessionManager.getCwd();
+  const sessionId = ctx.sessionManager.getSessionId();
+  if (typeof cwd !== "string" || cwd.length === 0 || typeof sessionId !== "string" || sessionId.length === 0) return null;
+  let modelKey = "";
+  for (let index = branch.length - 1; index >= 0; index -= 1) {
+    const entry = branch[index];
+    if (entry.type === "model_change" && typeof entry.provider === "string" && typeof entry.modelId === "string") {
+      modelKey = `${entry.provider}/${entry.modelId}`;
+      break;
+    }
+  }
+  if (!modelKey && ctx.model) {
+    const provider = ctx.model.provider;
+    const model = ctx.model.id ?? ctx.model.modelId;
+    if (typeof provider === "string" && typeof model === "string") modelKey = `${provider}/${model}`;
+  }
+  if (!modelKey) return null;
+  return { sessionId, cwd, modelKey };
+}
+
+function selectCandidate(candidates: Candidate[]): Candidate | null {
+  if (candidates.length === 0) return null;
+  return [...candidates].sort((left, right) => right.priority - left.priority || left.ruleId.localeCompare(right.ruleId))[0];
+}
+
+function hasEquivalentHint(contentBlocks: VerifiedTurn["contentBlocks"], hint: string): boolean {
+  return contentBlocks.some((block) => block.type === "text" && typeof block.text === "string" && block.text.includes(hint));
+}
+
+function buildDraft(result: VerifiedTurn, hint: string): ContextEditDraft {
+  return {
+    type: "context_edit",
+    targetId: result.targetEntryId,
+    replacement: { content: [...result.contentBlocks, { type: "text", text: hint }] },
+  };
+}
+
+function visibleEntryIds(result: VerifiedTurn): Set<string> {
+  const visible = new Set<string>();
+  for (const item of result.contextEntries) {
+    if (!isPlainObject(item) || !isPlainObject(item.sourceEntry) || typeof item.sourceEntry.id !== "string") continue;
+    if (!Array.isArray(item.messages) || item.messages.length === 0) continue;
+    visible.add(item.sourceEntry.id);
+  }
+  return visible;
+}
+
+function appendVerifiedRecord(history: HistoryState, result: VerifiedTurn, facts: string[]): void {
+  appendRecord(history, {
+    entryId: result.targetEntryId,
+    toolCallId: result.toolCallId,
+    toolName: result.toolName,
+    isError: result.isError,
+    exitCode: result.exitCode ?? null,
+    facts,
+  });
+}
+
+function processTurnEnd(
+  pi: ExtensionAPI,
+  event: unknown,
+  ctx: ExtensionContext,
+  stage: TurnStage,
+  history: HistoryState,
+): unknown {
+  const result = verifyTurn(pi, ctx, event, stage);
+  if (!result) return undefined;
+  const key = buildHistoryKey(ctx, result.branch);
+  if (!key) return undefined;
+  syncHistory(history, key, result.branch, visibleEntryIds(result));
+  const candidates = evaluateRules(result);
+  const facts = candidates.map((candidate) => candidate.factKey);
+  const freshCandidates = candidates.filter((candidate) => !hasFactInHistory(history, candidate.factKey));
+  appendVerifiedRecord(history, result, facts);
+  const chosen = selectCandidate(freshCandidates);
+  if (!chosen) return undefined;
+  const budget = countDeliveredHintsSinceUserRequest(result.branch);
+  if (!budget.known || budget.count >= MAX_HINTS_PER_USER_REQUEST) return undefined;
+  if (hasEquivalentHint(result.contentBlocks, chosen.hint)) return undefined;
+  if (!isHintWithinLimit(chosen.hint)) return undefined;
+  if (!isSafeContentBlocks(result.contentBlocks)) return undefined;
+  const draft = buildDraft(result, chosen.hint);
+  if (!isDraftWithinLimit(draft)) return undefined;
+  return { entries: [draft] };
+}
+
+export function installPiModulator(pi: ExtensionAPI): void {
+  let stage = createTurnStage();
+  const history = createHistoryState();
+  const resetAll = () => {
+    stage = createTurnStage();
+    resetHistory(history);
+  };
+  pi.on("session_start", guardHandler("session_start", () => resetAll()));
+  pi.on("session_shutdown", guardHandler("session_shutdown", () => resetAll()));
+  pi.on("session_compact", guardHandler("session_compact", () => resetAll()));
+  pi.on("session_tree", guardHandler("session_tree", () => resetAll()));
+  pi.on("model_select", guardHandler("model_select", () => resetAll()));
+  pi.on("turn_start", guardHandler("turn_start", () => {
+    stage = createTurnStage();
+  }));
+  pi.on("tool_result", guardHandler("tool_result", (event: unknown, ctx: ExtensionContext) => {
+    if (ctx.isProjectTrusted() !== true) resetHistory(history);
+    observeToolResult(pi, event, ctx, stage);
+  }));
+  pi.on("turn_end", guardHandler("turn_end", (event: unknown, ctx: ExtensionContext) => {
+    try {
+      if (ctx.isProjectTrusted() !== true) resetHistory(history);
+      return processTurnEnd(pi, event, ctx, stage, history);
+    } finally {
+      stage = createTurnStage();
+    }
+  }));
+}
