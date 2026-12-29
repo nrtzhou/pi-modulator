@@ -1,5 +1,6 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
 import { evaluateCodegenProvenance } from "./codegen-provenance.ts";
+import { evaluateComposePortBinding } from "./compose-port-binding.ts";
 import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
 import { evaluateComposeState } from "./compose-state.ts";
 import { evaluateDiffHygiene } from "./diff-hygiene.ts";
@@ -19,11 +20,13 @@ import { evaluateGitStageReview } from "./git-stage-review.ts";
 import { evaluateGitUnmerged } from "./git-unmerged.ts";
 import { evaluateGoGeneratedEdit } from "./go-generated-edit.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
+import { evaluateGradleWrapperChecksum } from "./gradle-wrapper-checksum.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
 import { evaluateNextClientHook } from "./next-client-hook.ts";
 import { evaluateNextClientServer } from "./next-client-server.ts";
 import { evaluatePnpmFrozenInstall } from "./pnpm-frozen-install.ts";
+import { evaluatePnpmManagerChange } from "./pnpm-manager-change.ts";
 import { evaluatePnpmWorkspaceRoot } from "./pnpm-workspace-root.ts";
 import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
 import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
@@ -39,11 +42,13 @@ import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
 import { evaluateStuckRepairTabuLedger } from "./stuck-repair-tabu-ledger.ts";
 import { evaluateSwiftObservedObject } from "./swift-observed-object.ts";
+import { evaluateTerraformAddress } from "./terraform-address.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
 import { evaluateTsNodeEsmImportExtension } from "./ts-node-esm-import-extension.ts";
 import { evaluateTimeoutLivenessTriage } from "./timeout-liveness-triage.ts";
 import { evaluateTypeScriptSafety } from "./typescript-safety.ts";
+import { evaluateUvLockEdit } from "./uv-lock-edit.ts";
 import { evaluateUvLockStale } from "./uv-lock-stale.ts";
 import { evaluateZeroHitSearchFallback } from "./zero-hit-search-fallback.ts";
 
@@ -96,5 +101,10 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateReactHookOrder(result),
     evaluateReactAsyncEffect(result),
     evaluateNextClientServer(result),
+    evaluateUvLockEdit(result),
+    evaluatePnpmManagerChange(result),
+    evaluateGradleWrapperChecksum(result),
+    evaluateComposePortBinding(result),
+    evaluateTerraformAddress(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
