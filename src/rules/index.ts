@@ -34,6 +34,7 @@ import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
+import { evaluateStuckRepairTabuLedger } from "./stuck-repair-tabu-ledger.ts";
 import { evaluateSwiftObservedObject } from "./swift-observed-object.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
@@ -82,6 +83,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateDiffHygiene(result),
     evaluateSwiftObservedObject(result),
     evaluateRecoverTruncatedWrite(result),
+    evaluateStuckRepairTabuLedger(result),
     evaluateDjangoSchema(result),
     evaluateDjangoRemoval(result),
     evaluateRailsRemoval(result),
