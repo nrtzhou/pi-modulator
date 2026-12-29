@@ -5,7 +5,7 @@ import { parseDiff3ConflictMarkers } from "../src/rules/diff3-conflict.ts";
 import { parseGitCleanPreviewCommand, parseGitCleanPreviewTargets } from "../src/rules/git-clean-preview.ts";
 import { E04_RULE_ID, E04_UPSTREAM_ID, evaluateGitMixedIndex } from "../src/rules/git-mixed-index.ts";
 import { E03_RULE_ID, E03_UPSTREAM_ID, evaluateGitUnmerged } from "../src/rules/git-unmerged.ts";
-import { E05_HINT } from "../src/rules/git-stage-review.ts";
+import { E05_HINT, E05_RULE_ID, evaluateGitStageReview } from "../src/rules/git-stage-review.ts";
 import { isHintWithinLimit } from "../src/limits.ts";
 
 const HASH = "9".repeat(40);
@@ -282,4 +282,107 @@ test("T11 diff3 parser: complete three-way hunks expose base/ours/theirs line ra
   }
   assert.equal(parseDiff3ConflictMarkers(one, 0), null);
   assert.equal(parseDiff3ConflictMarkers(42, 1), null);
+});
+
+function projectedHistory(records) {
+  const contextEntries = [];
+  const contextMessages = [];
+  for (const record of records) {
+    const content = record.contentBlocks ?? [{ type: "text", text: record.text }];
+    if (record.visible !== false) {
+      contextEntries.push({
+        sourceEntry: {
+          type: "message",
+          id: record.entryId,
+          message: { role: "toolResult", content },
+        },
+        messages: [{ role: "toolResult", toolCallId: record.toolCallId, toolName: record.toolName, isError: record.isError, content }],
+      });
+    } else {
+      contextEntries.push({ sourceEntry: { type: "message", id: record.entryId }, messages: [] });
+    }
+    if (record.projectedCall !== false) {
+      contextMessages.push({
+        role: "assistant",
+        content: [{ type: "toolCall", id: record.toolCallId, name: record.toolName, arguments: record.args }],
+      });
+    }
+    if (record.visible !== false) {
+      contextMessages.push({
+        role: "toolResult",
+        toolCallId: record.toolCallId,
+        toolName: record.toolName,
+        isError: record.isError,
+        content,
+      });
+    }
+  }
+  return {
+    contextEntries,
+    contextMessages,
+    priorHistory: records.map((record) => ({
+      entryId: record.entryId,
+      toolCallId: record.toolCallId,
+      toolName: record.toolName,
+      isError: record.isError,
+      exitCode: record.exitCode,
+      facts: [],
+      ...(record.targetPath !== undefined ? { targetPath: record.targetPath } : {}),
+    })),
+  };
+}
+
+test("T11 history rules: hidden or rewritten prior projections invalidate E05 baseline and E07 marker evidence", () => {
+  const markers = [
+    "<<<<<<< HEAD",
+    "main",
+    "||||||| base",
+    "base",
+    "=======",
+    "side",
+    ">>>>>>> side",
+  ].join("\n");
+  const readRecord = {
+    entryId: "read-1",
+    toolCallId: "call-read",
+    toolName: "read",
+    isError: false,
+    exitCode: null,
+    targetPath: "shared.txt",
+    args: { path: "shared.txt" },
+    text: markers,
+  };
+  const status = syntheticStatusTurn("git status --short", "UU shared.txt\n");
+  const visibleRead = evaluateGitUnmerged({ ...status, ...projectedHistory([readRecord]) });
+  assert.match(visibleRead.hint, /基线 L4、当前侧 L2、传入侧 L6/);
+  const hiddenRead = evaluateGitUnmerged({ ...status, ...projectedHistory([{ ...readRecord, visible: false }]) });
+  assert.match(hiddenRead.hint, /显示未合并路径 shared\.txt；/);
+  assert.equal(hiddenRead.hint.includes("基线"), false);
+  const rewrittenRead = evaluateGitUnmerged({
+    ...status,
+    ...projectedHistory([{ ...readRecord, args: { path: "other.txt" } }]),
+  });
+  assert.equal(rewrittenRead.hint.includes("基线"), false);
+
+  const priorStatus = {
+    entryId: "status-1",
+    toolCallId: "call-status",
+    toolName: "bash",
+    isError: false,
+    exitCode: 0,
+    args: { command: "git status --short" },
+    text: " M tracked.txt\n",
+  };
+  const addTurn = syntheticStatusTurn("git add -A", "", { contentBlocks: [{ type: "text", text: "(no output)" }] });
+  const visibleBaseline = evaluateGitStageReview({ ...addTurn, ...projectedHistory([priorStatus]) });
+  assert.notEqual(visibleBaseline, null);
+  assert.equal(visibleBaseline.ruleId, E05_RULE_ID);
+  assert.equal(evaluateGitStageReview({ ...addTurn, ...projectedHistory([{ ...priorStatus, visible: false }]) }), null);
+  assert.equal(
+    evaluateGitStageReview({
+      ...addTurn,
+      ...projectedHistory([{ ...priorStatus, args: { command: "echo not-status" } }]),
+    }),
+    null,
+  );
 });

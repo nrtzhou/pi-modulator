@@ -37,16 +37,13 @@ export function findLatestVisibleGitStatusBaseline(result: VerifiedTurn): GitSta
       if (!isPlainObject(projected.args) || typeof projected.args.command !== "string") return null;
       const words = parseStackCommand(projected.args.command);
       if (!words) return null;
-      if (words[0] === "git" && words[1] === "status") {
-        const mode = parseGitStatusCommand(words);
-        if (mode) {
-          const text = projectedStatusText(projected);
-          if (text === null) return null;
-          const summary = parseGitStatusOutput(mode, text);
-          if (!summary || !summary.hasChanges) return null;
-          return { record, summary };
-        }
-        if (isKnownReadOnlyGitCommand(words)) continue;
+      const statusMode = words[0] === "git" && words[1] === "status" ? parseGitStatusCommand(words) : null;
+      if (statusMode) {
+        const text = projectedStatusText(projected);
+        if (text === null) return null;
+        const summary = parseGitStatusOutput(statusMode, text);
+        if (!summary || !summary.hasChanges) return null;
+        return { record, summary };
       }
       if (isKnownReadOnlyGitCommand(words)) continue;
       return null;
