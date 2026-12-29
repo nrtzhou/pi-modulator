@@ -1,14 +1,22 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
 import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
+import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
+import { evaluateElixirTestPath } from "./elixir-test-path.ts";
+import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
 import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
 import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
+import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 
 export function evaluateRules(result: VerifiedTurn): Candidate[] {
   return [
     evaluatePytestEmptySelection(result),
+    evaluateGoModuleDrift(result),
+    evaluateRustLockDrift(result),
+    evaluateElixirLockMismatch(result),
+    evaluateElixirTestPath(result),
     evaluatePrismaShadowDatabase(result),
     evaluatePrismaFailedMigration(result),
     evaluateDjangoMigrationConflict(result),
