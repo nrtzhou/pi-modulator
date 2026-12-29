@@ -62,18 +62,34 @@ function editTurn({ path, before, edits, reads = [], overrides = {} }) {
   }
   const oldCount = beforeLines.length - prefix - suffix;
   const newCount = afterLines.length - prefix - suffix;
-  const oldStart = prefix + 1;
-  const newStart = prefix + 1;
+  const contextBefore = Math.min(2, prefix);
+  const contextAfter = Math.min(2, suffix);
+  const oldStart = prefix - contextBefore + 1;
+  const newStart = prefix - contextBefore + 1;
   const oldChanged = beforeLines.slice(prefix, prefix + oldCount);
   const newChanged = afterLines.slice(prefix, prefix + newCount);
-  const patchLines = [`--- ${path}`, `+++ ${path}`, `@@ -${oldStart},${oldCount} +${newStart},${newCount} @@`];
+  const oldHunkCount = contextBefore + oldCount + contextAfter;
+  const newHunkCount = contextBefore + newCount + contextAfter;
+  const patchLines = [`--- ${path}`, `+++ ${path}`, `@@ -${oldStart},${oldHunkCount} +${newStart},${newHunkCount} @@`];
+  for (let index = 0; index < contextBefore; index += 1) {
+    patchLines.push(` ${beforeLines[prefix - contextBefore + index]}`);
+  }
   for (const line of oldChanged) patchLines.push(`-${line}`);
   for (const line of newChanged) patchLines.push(`+${line}`);
+  for (let index = 0; index < contextAfter; index += 1) {
+    patchLines.push(` ${beforeLines[prefix + oldCount + index]}`);
+  }
   const diffLines = [];
-  oldChanged.forEach((line, index) => diffLines.push(`- ${oldStart + index} ${line}`));
-  newChanged.forEach((line, index) => diffLines.push(`+ ${newStart + index} ${line}`));
-  const added = newChanged.map((text, index) => ({ line: newStart + index, text }));
-  const removed = oldChanged.map((text, index) => ({ line: oldStart + index, text }));
+  for (let index = 0; index < contextBefore; index += 1) {
+    diffLines.push(`  ${oldStart + index} ${beforeLines[prefix - contextBefore + index]}`);
+  }
+  oldChanged.forEach((line, index) => diffLines.push(`- ${oldStart + contextBefore + index} ${line}`));
+  newChanged.forEach((line, index) => diffLines.push(`+ ${newStart + contextBefore + index} ${line}`));
+  for (let index = 0; index < contextAfter; index += 1) {
+    diffLines.push(`  ${newStart + contextBefore + newCount + index} ${beforeLines[prefix + oldCount + index]}`);
+  }
+  const added = newChanged.map((text, index) => ({ line: newStart + contextBefore + index, text }));
+  const removed = oldChanged.map((text, index) => ({ line: oldStart + contextBefore + index, text }));
   const firstChangedLine = Math.min(
     ...(added.length > 0 ? added.map((item) => item.line) : []),
     ...(removed.length > 0 ? removed.map((item) => item.line) : []),
@@ -472,6 +488,477 @@ test("T24 E43 evidence invalid: missing, partial or mismatched reads, write turn
     ruleIds(
       evaluateRules(
         editTurn({ path: longPath, before, edits: [{ oldText: before, newText: longAfter }], reads: [readOf(longPath, before)] }),
+      ),
+    ),
+    [],
+  );
+});
+
+test("T24 E44: a new early return or throw before a paired release delivers one bounded hint", () => {
+  const path = "src/lock.js";
+  const before = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  await run();",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  const afterReturn = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  if (!run) return;",
+    "  await run();",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  const returnTurn = editTurn({
+    path,
+    before,
+    edits: [{ oldText: "  await lock.acquire();\n  await run();", newText: "  await lock.acquire();\n  if (!run) return;\n  await run();" }],
+    reads: [readOf(path, before)],
+  });
+  const returnCandidates = evaluateRules(returnTurn);
+  assert.deepEqual(ruleIds(returnCandidates), ["E44"]);
+  const [candidate] = returnCandidates;
+  assert.equal(candidate.upstreamId, "acquire-release-guard");
+  assert.ok(candidate.hint.startsWith(SOURCE_LABEL));
+  assert.ok(Buffer.byteLength(candidate.hint, "utf8") <= 256);
+  assert.match(candidate.hint, /src\/lock\.js/);
+  assert.match(candidate.hint, /withLock/);
+  assert.match(candidate.hint, /lock\.acquire/);
+  assert.match(candidate.hint, /lock\.release/);
+  assert.equal(candidate.hint.includes("await lock.release"), false);
+
+  const afterThrow = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  if (!run) throw new Error('missing run');",
+    "  await run();",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  const throwTurn = editTurn({
+    path,
+    before,
+    edits: [
+      {
+        oldText: "  await lock.acquire();\n  await run();",
+        newText: "  await lock.acquire();\n  if (!run) throw new Error('missing run');\n  await run();",
+      },
+    ],
+    reads: [readOf(path, before)],
+  });
+  assert.deepEqual(ruleIds(evaluateRules(throwTurn)), ["E44"]);
+});
+
+test("T24 E44 adjacent silence: protected exits, ownership transfer, different resources and existing exits stay silent", () => {
+  const path = "src/lock-silent.js";
+  const before = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  await run();",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+
+  const protectedAfter = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  try {",
+    "    if (!run) return;",
+    "    await run();",
+    "  } finally {",
+    "    await lock.release();",
+    "  }",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path,
+          before,
+          edits: [{ oldText: before, newText: protectedAfter }],
+          reads: [readOf(path, before)],
+        }),
+      ),
+    ),
+    [],
+  );
+
+  const releasedBeforeReturn = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  if (!run) {",
+    "    await lock.release();",
+    "    return;",
+    "  }",
+    "  await run();",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path,
+          before,
+          edits: [{ oldText: before, newText: releasedBeforeReturn }],
+          reads: [readOf(path, before)],
+        }),
+      ),
+    ),
+    [],
+  );
+
+  const ownershipAfter = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  if (!run) return lock;",
+    "  await run();",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path,
+          before,
+          edits: [{ oldText: before, newText: ownershipAfter }],
+          reads: [readOf(path, before)],
+        }),
+      ),
+    ),
+    [],
+  );
+
+  const differentResource = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  if (!run) return;",
+    "  await run();",
+    "  await other.release();",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path,
+          before,
+          edits: [{ oldText: before, newText: differentResource }],
+          reads: [readOf(path, before)],
+        }),
+      ),
+    ),
+    [],
+  );
+
+  const existingExitBefore = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  if (!run) return;",
+    "  await run();",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  const existingExitAfter = existingExitBefore.replace("  await run();", "  await run(run);");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path,
+          before: existingExitBefore,
+          edits: [{ oldText: "  await run();", newText: "  await run(run);" }],
+          reads: [readOf(path, existingExitBefore)],
+        }),
+      ),
+    ),
+    [],
+  );
+  assert.equal(existingExitAfter.includes("await run(run);"), true);
+
+  const handleBefore = [
+    "export async function openAndRun(openHandle, closeHandle, path, run) {",
+    "  const handle = await openHandle(path);",
+    "  await run(handle);",
+    "  await closeHandle(handle);",
+    "}",
+    "",
+  ].join("\n");
+  const handleAfter = [
+    "export async function openAndRun(openHandle, closeHandle, path, run) {",
+    "  const handle = await openHandle(path);",
+    "  if (!run) return handle;",
+    "  await run(handle);",
+    "  await closeHandle(handle);",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path: "src/handle.js",
+          before: handleBefore,
+          edits: [{ oldText: "  const handle = await openHandle(path);\n  await run(handle);", newText: "  const handle = await openHandle(path);\n  if (!run) return handle;\n  await run(handle);" }],
+          reads: [readOf("src/handle.js", handleBefore)],
+        }),
+      ),
+    ),
+    [],
+  );
+});
+
+test("T24 E44 evidence invalid: missing or mismatched reads, write turns, test and sensitive paths stay silent", () => {
+  const path = "src/lock-evidence.js";
+  const before = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  await run();",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  const after = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  if (!run) return;",
+    "  await run();",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  const edits = [{ oldText: before, newText: after }];
+
+  assert.deepEqual(ruleIds(evaluateRules(editTurn({ path, before, edits, reads: [] }))), []);
+  assert.deepEqual(
+    ruleIds(evaluateRules(editTurn({ path, before, edits, reads: [readOf(path, before, { offset: 3 })] }))),
+    [],
+  );
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path,
+          before,
+          edits,
+          reads: [readOf(path, before)],
+          overrides: { details: { patch: `--- ${path}\n+++ ${path}\n@@ -1,3 +1,3 @@\n-x\n+y\n`, diff: "- 1 x\n+ 1 y", firstChangedLine: 1 } },
+        }),
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path,
+          before,
+          edits,
+          reads: [readOf(path, before)],
+          overrides: { toolName: "write", input: { path, content: after }, contentBlocks: [{ type: "text", text: `Successfully wrote to ${path}` }] },
+        }),
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(ruleIds(evaluateRules(editTurn({ path: "tests/lock.js", before, edits, reads: [readOf("tests/lock.js", before)] }))), []);
+  assert.deepEqual(ruleIds(evaluateRules(editTurn({ path: "src/credentials.js", before, edits, reads: [readOf("src/credentials.js", before)] }))), []);
+});
+
+test("T24 E43/E44 boundaries: typed fresh locals, HTTP write methods, transaction pairs, catch-protected throws and nested functions", () => {
+  const retryPath = "src/retry-extra.js";
+  const typedBefore = [
+    "export async function collectRows(readRow: () => Promise<unknown>) {",
+    "  return readRow();",
+    "}",
+    "",
+  ].join("\n");
+  const typedAfter = [
+    "export async function collectRows(readRow: () => Promise<unknown>) {",
+    "  for (let attempt = 0; attempt < 3; attempt += 1) {",
+    "    try {",
+    "      const rows: unknown[] = [];",
+    "      rows.push(await readRow());",
+    "      return rows;",
+    "    } catch (error) {",
+    "      if (attempt === 2) throw error;",
+    "    }",
+    "  }",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path: retryPath,
+          before: typedBefore,
+          edits: [{ oldText: typedBefore, newText: typedAfter }],
+          reads: [readOf(retryPath, typedBefore)],
+        }),
+      ),
+    ),
+    [],
+  );
+
+  const fetchBefore = "export async function charge(url) {\n  await fetch(url);\n}\n";
+  const fetchGetAfter = [
+    "export async function charge(url) {",
+    "  for (let attempt = 0; attempt < 3; attempt += 1) {",
+    "    try {",
+    "      await fetch(url);",
+    "      return;",
+    "    } catch (error) {",
+    "      if (attempt === 2) throw error;",
+    "    }",
+    "  }",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path: retryPath,
+          before: fetchBefore,
+          edits: [{ oldText: fetchBefore, newText: fetchGetAfter }],
+          reads: [readOf(retryPath, fetchBefore)],
+        }),
+      ),
+    ),
+    [],
+  );
+  const fetchPostAfter = fetchGetAfter.replace("await fetch(url);", "await fetch(url, { method: 'POST' });");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path: retryPath,
+          before: fetchBefore,
+          edits: [{ oldText: fetchBefore, newText: fetchPostAfter }],
+          reads: [readOf(retryPath, fetchBefore)],
+        }),
+      ),
+    ),
+    ["E43"],
+  );
+
+  const txPath = "src/tx.js";
+  const txBefore = [
+    "export async function runTx(tx, work) {",
+    "  tx.begin();",
+    "  await work();",
+    "  tx.commit();",
+    "}",
+    "",
+  ].join("\n");
+  const txAfter = [
+    "export async function runTx(tx, work) {",
+    "  tx.begin();",
+    "  if (!work) return;",
+    "  await work();",
+    "  tx.commit();",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path: txPath,
+          before: txBefore,
+          edits: [{ oldText: "  tx.begin();\n  await work();", newText: "  tx.begin();\n  if (!work) return;\n  await work();" }],
+          reads: [readOf(txPath, txBefore)],
+        }),
+      ),
+    ),
+    ["E44"],
+  );
+
+  const catchBefore = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  try {",
+    "    await run();",
+    "  } catch (error) {",
+    "    await lock.release();",
+    "    throw error;",
+    "  }",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  const catchAfter = [
+    "export async function withLock(lock, run) {",
+    "  await lock.acquire();",
+    "  try {",
+    "    if (!run) throw new Error('missing');",
+    "    await run();",
+    "  } catch (error) {",
+    "    await lock.release();",
+    "    throw error;",
+    "  }",
+    "  await lock.release();",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path: txPath,
+          before: catchBefore,
+          edits: [{ oldText: "  try {\n    await run();", newText: "  try {\n    if (!run) throw new Error('missing');\n    await run();" }],
+          reads: [readOf(txPath, catchBefore)],
+        }),
+      ),
+    ),
+    [],
+  );
+
+  const nestedBefore = [
+    "export function outer(lock, run) {",
+    "  function inner() {",
+    "    lock.acquire();",
+    "    lock.release();",
+    "  }",
+    "  return inner;",
+    "}",
+    "",
+  ].join("\n");
+  const nestedAfter = [
+    "export function outer(lock, run) {",
+    "  function inner() {",
+    "    lock.acquire();",
+    "    lock.release();",
+    "  }",
+    "  if (!run) return;",
+    "  return inner;",
+    "}",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    ruleIds(
+      evaluateRules(
+        editTurn({
+          path: txPath,
+          before: nestedBefore,
+          edits: [{ oldText: "  return inner;", newText: "  if (!run) return;\n  return inner;" }],
+          reads: [readOf(txPath, nestedBefore)],
+        }),
       ),
     ),
     [],

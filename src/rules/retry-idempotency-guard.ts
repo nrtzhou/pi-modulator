@@ -113,6 +113,7 @@ interface HelperResolution {
   masked: string;
   raw: string;
   functions: JsFunctionRange[];
+  sourceKey: string;
 }
 
 interface HelperEffect {
@@ -186,7 +187,7 @@ function isProvidedArg(arg: string | undefined): boolean {
 function collectFreshLocals(code: string, start: number, end: number): Set<string> {
   const locals = new Set<string>();
   const pattern =
-    /\b(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:new\s+(?:Set|Map|WeakSet|WeakMap|Array)\s*\(|\[|\{|Object\.create\s*\(|Array\.from\s*\(|\d)/g;
+    /\b(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*(?::[^=;\n]{1,120})?=\s*(?:new\s+(?:Set|Map|WeakSet|WeakMap|Array)\s*(?:<[^>]*>)?\s*\(|\[|\{|Object\.create\s*\(|Array\.from\s*\(|\d)/g;
   pattern.lastIndex = start;
   for (let match = pattern.exec(code); match && match.index < end; match = pattern.exec(code)) {
     if (match.index >= start) locals.add(match[1]);
@@ -290,7 +291,7 @@ function resolveImportedHelper(
     (fn) => (defaultOnly || fn.name === binding.importedName) && isExportedFunction(masked, fn, defaultOnly),
   );
   if (matches.length !== 1) return null;
-  return { range: matches[0], masked, raw: seen.text, functions };
+  return { range: matches[0], masked, raw: seen.text, functions, sourceKey: targetPath };
 }
 
 function inspectHelper(helper: HelperResolution): HelperEffect | null {
@@ -364,12 +365,12 @@ function collectRetryEffects(
         let helper: HelperResolution | null = null;
         const localMatches = functions.filter((fn) => fn.name === call.chain);
         if (localMatches.length === 1 && localMatches[0] !== owner) {
-          helper = { range: localMatches[0], masked, raw, functions };
+          helper = { range: localMatches[0], masked, raw, functions, sourceKey: path };
         } else if (localMatches.length === 0) {
           helper = resolveImportedHelper(call.chain, imports, path, seenFiles);
         }
         if (helper) {
-          const cacheKey = `${helper.range.bodyStart}:${helper.range.bodyEnd}:${helper.masked === masked ? "local" : "imported"}`;
+          const cacheKey = `${helper.sourceKey}:${helper.range.bodyStart}:${helper.range.bodyEnd}`;
           let effect = helperCache.get(cacheKey);
           if (effect === undefined) {
             effect = inspectHelper(helper);

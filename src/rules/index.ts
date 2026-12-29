@@ -1,4 +1,5 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
+import { evaluateAcquireReleaseGuard } from "./acquire-release-guard.ts";
 import { evaluateCodegenProvenance } from "./codegen-provenance.ts";
 import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
 import { evaluateComposeState } from "./compose-state.ts";
@@ -98,5 +99,6 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateReactAsyncEffect(result),
     evaluateNextClientServer(result),
     evaluateRetryIdempotencyGuard(result),
+    evaluateAcquireReleaseGuard(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
