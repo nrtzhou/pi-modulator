@@ -9,22 +9,32 @@ import { evaluateFlutterAsyncContext } from "./flutter-async-context.ts";
 import { evaluateGitPushRejected } from "./git-push-rejected.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
+import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
 import { evaluateNextClientHook } from "./next-client-hook.ts";
+import { evaluatePnpmFrozenInstall } from "./pnpm-frozen-install.ts";
+import { evaluatePnpmWorkspaceRoot } from "./pnpm-workspace-root.ts";
 import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
 import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
 import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
+import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
 import { evaluateTimeoutLivenessTriage } from "./timeout-liveness-triage.ts";
+import { evaluateUvLockStale } from "./uv-lock-stale.ts";
 import { evaluateZeroHitSearchFallback } from "./zero-hit-search-fallback.ts";
 
 export function evaluateRules(result: VerifiedTurn): Candidate[] {
   return [
     evaluatePytestEmptySelection(result),
+    evaluateMypyUntypedImport(result),
+    evaluateRuffPackageExport(result),
+    evaluateUvLockStale(result),
+    evaluatePnpmWorkspaceRoot(result),
+    evaluatePnpmFrozenInstall(result),
     evaluateGoModuleDrift(result),
     evaluateRustLockDrift(result),
     evaluateElixirLockMismatch(result),
