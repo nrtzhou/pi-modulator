@@ -1,4 +1,5 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
+import { evaluateCodegenProvenance } from "./codegen-provenance.ts";
 import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
 import { evaluateComposeState } from "./compose-state.ts";
 import { evaluateDiffHygiene } from "./diff-hygiene.ts";
@@ -12,11 +13,13 @@ import { evaluateEsmLinkerFacts } from "./esm-linker-facts.ts";
 import { evaluateExpoDependencyMismatch } from "./expo-dependency-mismatch.ts";
 import { evaluateExpoNativeDependency } from "./expo-native-dependency.ts";
 import { evaluateFlutterAsyncContext } from "./flutter-async-context.ts";
+import { evaluateFlutterGenerated } from "./flutter-generated.ts";
 import { evaluateGitCleanPreview } from "./git-clean-preview.ts";
 import { evaluateGitMixedIndex } from "./git-mixed-index.ts";
 import { evaluateGitPushRejected } from "./git-push-rejected.ts";
 import { evaluateGitStageReview } from "./git-stage-review.ts";
 import { evaluateGitUnmerged } from "./git-unmerged.ts";
+import { evaluateGoGeneratedEdit } from "./go-generated-edit.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
@@ -88,6 +91,9 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateDiffHygiene(result),
     evaluateSwiftObservedObject(result),
     evaluateRecoverTruncatedWrite(result),
+    evaluateFlutterGenerated(result),
+    evaluateGoGeneratedEdit(result),
+    evaluateCodegenProvenance(result),
     evaluateStuckRepairTabuLedger(result),
     evaluateTypeScriptSafety(result),
     evaluateRustError(result),
