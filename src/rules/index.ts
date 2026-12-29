@@ -19,6 +19,7 @@ import { evaluateGitStageReview } from "./git-stage-review.ts";
 import { evaluateGitUnmerged } from "./git-unmerged.ts";
 import { evaluateGoGeneratedEdit } from "./go-generated-edit.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
+import { evaluateHttpRouteGuard } from "./http-route-guard.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
 import { evaluateNextClientHook } from "./next-client-hook.ts";
@@ -27,6 +28,7 @@ import { evaluatePnpmFrozenInstall } from "./pnpm-frozen-install.ts";
 import { evaluatePnpmWorkspaceRoot } from "./pnpm-workspace-root.ts";
 import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
 import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
+import { evaluatePubSubContractGuard } from "./pubsub-contract-guard.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
 import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
@@ -36,6 +38,7 @@ import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustError } from "./rust-error.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
+import { evaluateSchemaQueryGuard } from "./schema-query-guard.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
 import { evaluateStuckRepairTabuLedger } from "./stuck-repair-tabu-ledger.ts";
 import { evaluateSwiftObservedObject } from "./swift-observed-object.ts";
@@ -56,6 +59,9 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluatePnpmWorkspaceRoot(result),
     evaluatePnpmFrozenInstall(result),
     evaluateGoModuleDrift(result),
+    evaluateHttpRouteGuard(result),
+    evaluatePubSubContractGuard(result),
+    evaluateSchemaQueryGuard(result),
     evaluateRustLockDrift(result),
     evaluateElixirLockMismatch(result),
     evaluateElixirTestPath(result),
