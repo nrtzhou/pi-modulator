@@ -1,9 +1,10 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { countDeliveredHintsSinceUserRequest, MAX_HINTS_PER_USER_REQUEST, SOURCE_LABEL } from "./budget.ts";
 import { guardHandler } from "./errors.ts";
-import { appendRecord, createHistoryState, hasFactInHistory, resetHistory, syncHistory, type HistoryContextKey, type HistoryState } from "./history.ts";
+import { appendRecord, createHistoryState, hasFactInHistory, resetHistory, syncHistory, type HistoryContextKey, type HistoryState, type VerifiedChangeRange } from "./history.ts";
 import { isPlainObject } from "./json.ts";
 import { isDraftWithinLimit, isHintWithinLimit } from "./limits.ts";
+import { verifyEditChange, type VerifiedEditChange } from "./edit-patch.ts";
 import { observeToolResult } from "./observe.ts";
 import { normalizeSafeRelativePath } from "./path-safety.ts";
 import { evaluateRules } from "./rules/index.ts";
@@ -65,7 +66,52 @@ function extractTargetPath(result: VerifiedTurn): string | undefined {
   return normalizeSafeRelativePath(result.input.path) ?? undefined;
 }
 
+function groupedChangedRanges(change: VerifiedEditChange, path: string): VerifiedChangeRange[] {
+  const lines: number[] = [];
+  for (const hunk of change.hunks) {
+    for (const line of hunk.newLines) if (line.changed) lines.push(line.line);
+  }
+  lines.sort((left, right) => left - right);
+  const ranges: VerifiedChangeRange[] = [];
+  let start: number | null = null;
+  let previous: number | null = null;
+  for (const line of lines) {
+    if (start === null || previous === null || line !== previous + 1) {
+      if (start !== null && previous !== null) ranges.push({ path, startLine: start, endLine: previous });
+      start = line;
+    }
+    previous = line;
+  }
+  if (start !== null && previous !== null) ranges.push({ path, startLine: start, endLine: previous });
+  const merged: VerifiedChangeRange[] = [];
+  for (const range of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && range.startLine <= last.endLine + 1) {
+      last.endLine = Math.max(last.endLine, range.endLine);
+    } else {
+      merged.push({ ...range });
+    }
+  }
+  return merged;
+}
+
+function verifiedEditChangeRanges(result: VerifiedTurn): VerifiedChangeRange[] | undefined {
+  if (result.toolName !== "edit" || result.isError !== false) return undefined;
+  if (!isPlainObject(result.input) || typeof result.input.path !== "string") return undefined;
+  if (!Array.isArray(result.input.edits)) return undefined;
+  const rawPath = result.input.path;
+  const path = normalizeSafeRelativePath(rawPath);
+  if (!path) return undefined;
+  const first = result.contentBlocks[0];
+  if (!first || first.type !== "text" || typeof first.text !== "string") return undefined;
+  if (first.text !== `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`) return undefined;
+  const change = verifyEditChange(result.input, result.details);
+  if (!change) return undefined;
+  return groupedChangedRanges(change, path);
+}
+
 function appendVerifiedRecord(history: HistoryState, result: VerifiedTurn, facts: string[]): void {
+  const changeRanges = verifiedEditChangeRanges(result);
   appendRecord(history, {
     entryId: result.targetEntryId,
     toolCallId: result.toolCallId,
@@ -74,6 +120,7 @@ function appendVerifiedRecord(history: HistoryState, result: VerifiedTurn, facts
     exitCode: result.exitCode ?? null,
     facts,
     targetPath: extractTargetPath(result),
+    ...(changeRanges !== undefined ? { changeRanges } : {}),
   });
 }
 
