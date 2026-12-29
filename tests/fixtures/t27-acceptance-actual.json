@@ -1,0 +1,1193 @@
+{
+  "generatedBy": "tests/t27-acceptance.test.mjs",
+  "productEntry": "extensions/pi-modulator.ts",
+  "piBaseline": "1.12.0",
+  "ruleCount": 79,
+  "rules": {
+    "F01": {
+      "upstreamId": "missing-path",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 此前成功读取的相近路径：src/pay.ts（未重新检查，不确认仍存在）。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F02": {
+      "upstreamId": "shell-output-compact",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 输出内 9 处失败：AssertionError ×8（首处 L23），Error ×1（首处 L135）。仅按类别，不推定同根。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F03": {
+      "upstreamId": "pytest-empty-selection",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] pytest 退出码 5，本次零选中用例（不同于断言失败或用法错误）；当前改动未被这次运行验证，请核对 pytest 根目录、配置和选择器后重新运行预期用例。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F04": {
+      "upstreamId": "mypy-untyped-import",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] mypy 报告 import-untyped：模块缺少类型信息、存根或 py.typed 标记（非模块不存在）；请核对解释器与依赖类型支持，再决定添加存根或限定忽略。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F05": {
+      "upstreamId": "ruff-package-export",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] ruff 检查退出 1，同条 F401 指向包初始化模块 __init__.py：该未使用导入可能承担公开导出；请核对调用方及 __all__ 或显式重导出约定，不要直接删除或自动修复。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F06": {
+      "upstreamId": "uv-lock-stale",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] uv 报 uv.lock 已过期，且诊断中的 --check/--locked 与本次调用选项一致；这不等于环境安装失败，也不决定应刷新锁还是复现旧环境，请按项目约束保留该检查。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F07": {
+      "upstreamId": "pnpm-workspace-root",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] pnpm 拒绝在工作区根添加依赖（ERR_PNPM_ADDING_TO_ROOT）：请定位实际使用该依赖的工作区成员包并按需区分运行时与开发依赖；不建议强制在根添加。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F08": {
+      "upstreamId": "pnpm-frozen-install",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] pnpm 安装因锁文件与输入不符而失败（ERR_PNPM_OUTDATED_LOCKFILE）：这不是网络或获取失败，请按项目锁定版本核对清单与锁文件差异，保留可复现安装检查。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F09": {
+      "upstreamId": "go-module-drift",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Go 命令明确要求更新 go.mod（模块清单与当前源码或工作区不一致），不同于普通编译错误；未授权整理依赖，请先核对模块与工作区再决定是否更新。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F10": {
+      "upstreamId": "rust-lock-drift",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Cargo 在自身 --locked 模式下拒绝更新已有 Cargo.lock（非缺锁或解析失败）；未授权改动锁文件，请先核对清单与工作区再决定如何处理。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F11": {
+      "upstreamId": "elixir-lock-mismatch",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Mix 报告所列依赖与 mix.lock 不一致（不是未下载依赖）；未授权更新或获取依赖，请先核对项目、环境与锁文件后按项目流程处理。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F12": {
+      "upstreamId": "elixir-test-path",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] mix test 唯一字面路径与 Mix 报告的未匹配路径一致（文件或相对目录不在当前工程）；请核对所在 Mix 工程与路径后重新运行预期文件。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F13": {
+      "upstreamId": "prisma-shadow-database",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Prisma 开发迁移报 P3006：影子库重放失败，当前迁移未完成；请核对影子库权限与迁移历史后再决定如何处理。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F14": {
+      "upstreamId": "prisma-failed-migration",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Prisma 迁移命令明确报迁移失败（P3009/P3018 或失败标记）；迁移未完成，请核对失败迁移状态，勿据此推断已应用进度。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F15": {
+      "upstreamId": "django-migration-conflict",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Django 迁移检测到同一迁移图的多个叶节点（迁移冲突）；未推定可自动合并，请人工核对迁移图后再决定如何处理。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F16": {
+      "upstreamId": "rails-pending-migration",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Rails 测试因存在待处理迁移而受阻；未推断目标数据库或执行权限，请核对后在有权限的环境中处理迁移。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F17": {
+      "upstreamId": "rails-irreversible",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Rails 回滚/向下迁移/重做明确报不可逆迁移（IrreversibleMigration）；操作被中止，不代表数据已恢复，请人工评估。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F18": {
+      "upstreamId": "next-client-hook",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Next.js 开发或构建报服务端组件引用了客户端 Hook；请沿导入链核对，把交互部分收进最小客户端边界并保留服务端数据访问，不要因此把整页切为客户端组件。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F19": {
+      "upstreamId": "expo-dependency-mismatch",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Expo Doctor 或 expo install --check 报 SDK 依赖版本不一致；请核对已安装 SDK、报告版本与项目排除配置，仅按授权调整受影响包，不要自动安装依赖。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F20": {
+      "upstreamId": "flutter-async-context",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Dart 或 Flutter 分析报 use_build_context_synchronously：异步等待后仍使用 BuildContext；请确认该 context 在等待后仍 mounted，并测试等待期间离开页面的情况。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F21": {
+      "upstreamId": "compose-stopped-service",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Compose 目标服务「worker」当前未运行，exec 未进入原容器；新建的或一次性的容器不是原容器，不据此启动或重建服务。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F22": {
+      "upstreamId": "terraform-stale-plan",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Terraform apply 报告保存的计划已过期，本次未应用；这与普通应用失败不同，不授权重新生成或应用计划。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F23": {
+      "upstreamId": "terraform-state-lock",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] Terraform 该操作未能获取状态锁，本次未执行；这不说明锁已失效或可删除，请核对工作区、后端与锁持有者。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "F24": {
+      "upstreamId": "git-push-rejected",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次 git push 有引用因需先获取被拒（远端有本地未见的提交）；请先核对目标与引用，这不授权强制推送。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "R01": {
+      "upstreamId": "edit-mismatch",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 此前读取的 src/pay.ts 中，该目标曾位于第 2 行（未重新检查当前文件）。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "R02": {
+      "upstreamId": "green-checkpoint",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 此前通过的 2 个既有用例在本次检查中连续第 2 次失败（期间观察到生产文件改动，未重新检查，不推断根因）。",
+        "targetEntryId": "result-6"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "R03": {
+      "upstreamId": "ts-node-esm-import-extension",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 相对导入 ./b 缺少显式扩展；已读目标为 src/b.mjs（Node ESM 解析差异，未重新检查）。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "R04": {
+      "upstreamId": "esm-linker-facts",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 链接失败：已读的 src/util.mjs 未见导出 nope；已见导出：util、helper（未重新检查）。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "R05": {
+      "upstreamId": "zero-hit-search-fallback",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 搜索零命中；此前读取的 src/pay.ts:1 出现相近符号 computePrice（未重新检查）。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "R06": {
+      "upstreamId": "ochiai-failing-test-triage",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 报告 2 个失败（2 个此前已通过）；堆栈与此前确认的改动区间相交：src/math.mjs:L2-L2（共 1 处，仅列交集，不推断因果）。",
+        "targetEntryId": "result-5"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "R07": {
+      "upstreamId": "timeout-liveness-triage",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 命令在 2 秒时限后被宿主超时终止；超时前可辨测试进度已完成 2 项（末次进度第 2 行）。不认定末次进度项为卡点。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "R08": {
+      "upstreamId": "stuck-repair-tabu-ledger",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 同一验证失败特征在修复尝试 2 次后仍重复出现；无修改的重跑不计为新修复。",
+        "targetEntryId": "result-8"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "R09": {
+      "upstreamId": "charnov-oscillation-reset",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 同一验证失败特征在修复尝试 2 次后仍重复出现；当前变化：src/calc.mjs 往返 1 次（回到此前状态，未重新检查）。",
+        "targetEntryId": "result-8"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E01": {
+      "upstreamId": "recover-truncated-write",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次写入的 src/app.ts 第 1 行存在未闭合的花括号；仅描述本次写入文本，不推断文件现状，请核对内容是否完整。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E02": {
+      "upstreamId": "diff-hygiene",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次操作在 src/app.ts 第 2 行新增合并冲突标记；请确认是否仍有未解决的冲突。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E03": {
+      "upstreamId": "git-unmerged",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] git status 显示未合并路径 conflict；请先解决冲突标记，不要直接暂存或提交。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E04": {
+      "upstreamId": "git-mixed-index",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] git status 同时显示已暂存 1 项与未暂存/未跟踪 1 项；两类改动可能来源不同，请分别核对暂存区与工作区，不要一并提交。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E05": {
+      "upstreamId": "git-stage-review",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 此前可见工作区存在改动；本次 git add -A/--all 为全仓范围暂存，可能包含任务外改动，请核对暂存范围（不推断实际入索引的文件）。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E06": {
+      "upstreamId": "git-clean-preview",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次 git clean 预览列出 1 个将删除目标；请先核对目标与授权范围，这不授权执行删除。",
+        "targetEntryId": "result-2"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E07": {
+      "upstreamId": "diff3-conflict",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] git status 未合并路径 shared.txt；此前完整三方标记区间：基线 L5、当前侧 L3、传入侧 L7。请先解决冲突标记，不要直接暂存或提交。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E08": {
+      "upstreamId": "typescript-safety",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 src/model.ts 新增 TypeScript 抑制指令或逃逸类型断言；请核对能否用类型收窄、边界校验或修正类型替代，并说明确有必要的例外。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E09": {
+      "upstreamId": "rust-error",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 src/lib.rs 的 Result 生产函数内新增 unwrap、expect 或 panic!；请核对是否应保留上下文并返回错误，仅在确有不变式时保留 panic。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E10": {
+      "upstreamId": "react-hook-order",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 src/Panel.jsx 新增条件分支或提前返回后的 React Hook 调用；请保持每次渲染的 Hook 顺序一致，把条件移入 Hook 内部或拆出独立组件。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E11": {
+      "upstreamId": "react-async-effect",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 src/Panel.jsx 给 React effect 直接传入异步回调；请在同步 effect 内启动异步任务并按需返回清理函数，并留意卸载或输入变化竞态。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E12": {
+      "upstreamId": "next-client-server",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 app/orders/page.tsx 的 App Router 页面/布局同时使用客户端指令和服务端运行时导入；请将交互移入最小客户端组件，服务端只留数据与密钥。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E13": {
+      "upstreamId": "angular-import-scope",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次修改在 src/panel.ts 为 standalone:false 的 Angular 组件新增组件级 imports；非独立组件的 imports 不属于组件元数据，请核对所属 NgModule。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E14": {
+      "upstreamId": "vue-prop-mutation",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次修改在 src/Queue.vue 直接修改了 defineProps 绑定或其数组；props 为只读输入，请核对是否应改用局部副本或向父组件发出事件。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E15": {
+      "upstreamId": "convex-arguments",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次修改在 convex/orders.ts 为公开 Convex 处理器新增参数，完整注册对象未见 args 校验；请核对是否缺少参数校验器。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E16": {
+      "upstreamId": "valdi-react-hook",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次修改在 src/Counter.tsx 的 Valdi 类组件文件新增 React Hook；请核对该渲染器是否支持 React Hook 或应改用 Valdi 生命周期。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E17": {
+      "upstreamId": "tailwind-config-removed",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次修改在 src/input.css 移除唯一显式 @config 指令但保留 Tailwind v4 导入；仅描述本文件变化，不推断构建产物，请核对配置是否需要加载。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E18": {
+      "upstreamId": "expo-native-dependency",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 apps/mobile/package.json 新增或改变了受支持的原生运行依赖（expo-camera）；请核对 Expo SDK、原生权限与构建流程，这不构成安装或升级建议。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E19": {
+      "upstreamId": "compose-state",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] apps/android/src/main/java/com/example/shop/CartScreen.kt 的 @Composable 函数本次直接新建 mutableStateOf；请确认由谁持有及重组时是否应重置。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E20": {
+      "upstreamId": "swift-observed-object",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] apps/ios/Sources/Store/CartView.swift 的 SwiftUI View 本次新增内联初始化的 @ObservedObject；请确认由视图持有还是父级注入。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E21": {
+      "upstreamId": "flutter-generated",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次直接编辑了生成 Dart 文件 lib/receipt.g.dart（首行有生成声明）；下次生成可能覆盖手改，请核对输入与生成策略。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E22": {
+      "upstreamId": "go-generated-edit",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑了生成 Go 文件 api/wire.go（前后均有标准生成头，包声明后的有效代码改变）；下次生成可能覆盖，请核对输入与授权。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E23": {
+      "upstreamId": "prisma-client",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次操作改变了 Prisma schema prisma/schema.prisma 的模型或字段；该 schema 配置了客户端生成器，请核对受影响的调用方与类型，并按所属包流程决定是否重新生成。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E24": {
+      "upstreamId": "prisma-output-edit",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑直接修改了 Prisma 生成目录中的产物 src/generated/prisma/client.ts；前后生成头吻合，再次生成可能覆盖该改动，请核对所属 schema 与生成流程。",
+        "targetEntryId": "result-5"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E25": {
+      "upstreamId": "openapi-binding-edit",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑直接修改了 OpenAPI 生成的 TypeScript 绑定 client/models/Invoice.ts；再次生成可能覆盖该改动，请追溯到契约或生成配置并按所属包流程核对。",
+        "targetEntryId": "result-7"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E26": {
+      "upstreamId": "openapi-input-edit",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑改变了 OpenAPI 输入 spec/invoices.json 中 paths/components/webhooks 的结构；该文件是 TypeScript 客户端映射的输入，请核对生成产物与受影响消费方。",
+        "targetEntryId": "result-7"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E27": {
+      "upstreamId": "codegen-provenance",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 生成文件 src/generated/client.mjs 的可见映射：来源 schema/routes.json（生成脚本 scripts/gen-client.mjs，npm run codegen）。手改可能被下次生成覆盖，请核对输入。",
+        "targetEntryId": "result-6"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E28": {
+      "upstreamId": "django-schema",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑改变 Django 模型文件 api/orders/models.py 的字段结构（1 处）；不授权生成或应用迁移，请核对迁移归属与项目流程。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E29": {
+      "upstreamId": "django-removal",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 Django 迁移 api/shop/migrations/0007_cleanup.py 的 operations 新增 1 个直接移除操作（RemoveField/DeleteModel）；不推断改名，不授权迁移，请核对数据保留。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E30": {
+      "upstreamId": "rails-removal",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 Rails 迁移 db/migrate/20261224090000_cleanup.rb 的 up/change 新增 1 个明确删列或删表操作；不授权迁移，请核对旧数据依赖与迁移归属。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E31": {
+      "upstreamId": "rails-snapshot-edit",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑直接修改 Rails 结构快照 db/schema.rb 的结构指令；仅改快照不会更新既有数据库，不授权迁移，请与对应迁移核对。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E32": {
+      "upstreamId": "uv-lock-edit",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次直接编辑了 uv.lock 的锁记录（同目录已见 uv 清单与版本化锁文件）；请核对输入依赖与锁变更范围，这不授权刷新锁。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E33": {
+      "upstreamId": "pnpm-manager-change",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑把 apps/web/package.json 的 packageManager 由 pnpm 改为 bun@1.2.3，同目录仍见 pnpm-lock.yaml；请核对迁移意图与锁/CI 一致性，不判断是否应迁移。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E34": {
+      "upstreamId": "gradle-wrapper-checksum",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] shop/gradle/wrapper/gradle-wrapper.properties 的 Gradle wrapper 归档改为 gradle-8.10.2-all.zip，旧校验字段被复用；仅比较配置，未验证下载物，请核对新归档校验。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E35": {
+      "upstreamId": "compose-port-binding",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] ops/compose.yaml 中服务 api 的 8080:80/tcp 短映射丢失显式 127.0.0.1 绑定（现为省略地址）；仅比较配置，不表示已对外可达，请核对绑定地址。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E36": {
+      "upstreamId": "terraform-address",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑后 main.tf 不再出现资源地址 terraform_data.legacy，且该文件未见匹配的 moved/removed 声明；请核对模块内迁移声明与计划，不推断必然销毁。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E37": {
+      "upstreamId": "http-route-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 此次 GET /api/orders/:id 响应移除 total；此前读取的 src/client/orders.ts:4 仍取该字段，未重新检查。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E38": {
+      "upstreamId": "pubsub-contract-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次事件 order.created 载荷移除 total；此前读取的 src/projections/summary.ts:3 仍读取该字段，未重新检查。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E39": {
+      "upstreamId": "schema-query-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次修改表 orders 移除列 total；此前读取的 src/db/orders.ts:3 仍引用该列，未重新检查。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E40": {
+      "upstreamId": "exception-contract-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑改变 src/quota.mjs 导出函数 consumeToken 的失败判别值（旧 QuotaError，新 LimitError）；此前读取的 src/handler.mjs:8 仍按旧判别值处理（未重新检查）。",
+        "targetEntryId": "result-5"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E41": {
+      "upstreamId": "return-shape-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑移除 src/summary.mjs 导出函数 buildSummary 返回对象的顶层键 total；此前读取的 src/cart.mjs:5 仍取该键（未重新检查）。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E42": {
+      "upstreamId": "json-wire-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑使 src/summary.mjs 导出函数 summarize 返回值新增非普通 JSON 值（BigInt、Set）；此前读取的 src/api.mjs:4 仍直接 JSON 序列化该结果（未重新检查）。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E43": {
+      "upstreamId": "retry-idempotency-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 src/retry.js 的 deliverOrder 函数新增重试路径，含对 db.insert 的写入/副作用调用；重试可能重复执行，请核对幂等或去重。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E44": {
+      "upstreamId": "acquire-release-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 src/lock.js 的 withLock 函数新增退出路径，可能绕过 lock.release 对 lock.acquire 的配对释放；请核对所有退出路径都释放该资源。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E45": {
+      "upstreamId": "hoare-shared-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 src/services/policy.mjs 通过别名或浅拷贝原地修改共享默认对象 DEFAULT_POLICY.tags 的嵌套值；请改用独立深拷贝。",
+        "targetEntryId": "result-4"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    },
+    "E46": {
+      "upstreamId": "gray-async-toctou-guard",
+      "hit": {
+        "delivered": true,
+        "finalDelivered": true,
+        "hint": "[pi-modulator · 观察，非工具原文] 本次编辑在 src/services/spend.mjs 的异步流程中，同一状态 walletRepo 的检查与写入之间新增 await 等待；请核对并发交错，或改用事务、互斥或原子接口。",
+        "targetEntryId": "result-3"
+      },
+      "silent": {
+        "delivered": false
+      },
+      "invalid": {
+        "delivered": false
+      }
+    }
+  }
+}
