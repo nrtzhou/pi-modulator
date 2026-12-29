@@ -377,6 +377,23 @@ test("T11 history rules: hidden or rewritten prior projections invalidate E05 ba
   const visibleBaseline = evaluateGitStageReview({ ...addTurn, ...projectedHistory([priorStatus]) });
   assert.notEqual(visibleBaseline, null);
   assert.equal(visibleBaseline.ruleId, E05_RULE_ID);
+  const knownWrite = {
+    entryId: "write-1",
+    toolCallId: "call-write",
+    toolName: "write",
+    isError: false,
+    exitCode: null,
+    args: { path: "tracked.txt", content: "new\n" },
+    text: "Wrote tracked.txt\n",
+  };
+  assert.notEqual(evaluateGitStageReview({ ...addTurn, ...projectedHistory([priorStatus, knownWrite]) }), null);
+  assert.equal(
+    evaluateGitStageReview({
+      ...addTurn,
+      ...projectedHistory([priorStatus, { ...knownWrite, args: { path: ".hidden", content: "new\n" } }]),
+    }),
+    null,
+  );
   assert.equal(evaluateGitStageReview({ ...addTurn, ...projectedHistory([{ ...priorStatus, visible: false }]) }), null);
   assert.equal(
     evaluateGitStageReview({

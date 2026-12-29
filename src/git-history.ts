@@ -48,7 +48,11 @@ export function findLatestVisibleGitStatusBaseline(result: VerifiedTurn): GitSta
       if (isKnownReadOnlyGitCommand(words)) continue;
       return null;
     }
-    if (record.toolName === "read" || record.toolName === "edit" || record.toolName === "write") continue;
+    if (record.toolName === "edit" || record.toolName === "write") {
+      if (record.isError === false && !projected.path) return null;
+      continue;
+    }
+    if (record.toolName === "read") continue;
     return null;
   }
   return null;
