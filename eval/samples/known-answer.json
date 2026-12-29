@@ -1,0 +1,636 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    { "id": "cart-contract", "split": "tuning" },
+    { "id": "retry-idempotency", "split": "tuning" },
+    { "id": "event-consumer", "split": "holdout" },
+    { "id": "resource-release", "split": "holdout" },
+    { "id": "pricing-rounding", "split": "tuning" }
+  ],
+  "groups": {
+    "baseline": {
+      "rules": 0,
+      "ruleGroups": [],
+      "label": "Pi + Matt workflow + existing extensions, without pi-modulator"
+    },
+    "a33": {
+      "rules": 33,
+      "ruleGroups": ["F", "R"],
+      "label": "baseline + F and R rules (33)"
+    },
+    "b79": {
+      "rules": 79,
+      "ruleGroups": ["F", "R", "E"],
+      "label": "baseline + F, R and E rules (79)"
+    }
+  },
+  "manifest": {
+    "provenance": {
+      "kind": "offline-synthetic-fixture",
+      "realModelResults": "not-run",
+      "note": "自建脱敏样例与合成已知答案，只用于校验评测工具、独立评分和统计口径；不是真实模型成绩，不证明 pi-modulator 的效果。"
+    },
+    "permissions": {
+      "network": false,
+      "paidModels": false,
+      "personalSessions": false,
+      "productionTelemetry": false,
+      "userConfigRead": false,
+      "projectTrust": "self-authored-fixtures-only",
+      "modelTools": "not-applicable-offline-no-model-session"
+    },
+    "inference": {
+      "provider": "none-offline-scripted",
+      "model": "not-run",
+      "reasoningSettings": "not-applicable",
+      "note": "离线样例不调用任何推理服务或付费模型。"
+    },
+    "budget": {
+      "maxRequestsPerRun": "unknown",
+      "maxTokensPerRun": "unknown",
+      "maxCostUsdPerRun": "unknown",
+      "note": "离线样例未消耗真实模型预算；真实评测前需另行确认费用、样本量、最小有意义增益和成本上限。"
+    },
+    "randomOrderSeed": 20261229
+  },
+  "runs": [
+    {
+      "taskId": "cart-contract",
+      "group": "baseline",
+      "status": "completed",
+      "reason": null,
+      "variant": "target-only",
+      "metadata": { "role": "main", "extensionLoaded": false, "triggerMode": "not-applicable" },
+      "usage": {
+        "requests": 4,
+        "inputTokens": 1200,
+        "outputTokens": 300,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.0012,
+        "latencyMs": 2500,
+        "manualCorrections": 1,
+        "repeatedFailures": 1
+      },
+      "observed": {}
+    },
+    {
+      "taskId": "cart-contract",
+      "group": "a33",
+      "status": "completed",
+      "reason": null,
+      "variant": "fixed",
+      "metadata": { "role": "main", "extensionLoaded": true, "triggerMode": "forced" },
+      "usage": {
+        "requests": 5,
+        "inputTokens": 1500,
+        "outputTokens": 350,
+        "cacheReadTokens": 200,
+        "cacheWriteTokens": 100,
+        "latencyMs": 2800,
+        "manualCorrections": 0,
+        "repeatedFailures": 0
+      },
+      "observed": {
+        "triggerCount": 1,
+        "suppressedMissingEvidence": 0,
+        "suppressedBudget": 0,
+        "duplicateDiagnostics": 0,
+        "equivalentHints": 0,
+        "unfixedDefects": 0
+      }
+    },
+    {
+      "taskId": "cart-contract",
+      "group": "b79",
+      "status": "completed",
+      "reason": null,
+      "variant": "regression",
+      "metadata": { "role": "main", "extensionLoaded": true, "triggerMode": "natural" },
+      "usage": {
+        "requests": 6,
+        "inputTokens": 1700,
+        "outputTokens": 420,
+        "cacheReadTokens": 300,
+        "cacheWriteTokens": 150,
+        "costUsd": 0.0021,
+        "latencyMs": 3100,
+        "manualCorrections": 1,
+        "repeatedFailures": 2
+      },
+      "observed": {
+        "triggerCount": 1,
+        "suppressedMissingEvidence": 0,
+        "suppressedBudget": 0,
+        "duplicateDiagnostics": 0,
+        "equivalentHints": 0,
+        "unfixedDefects": 1
+      }
+    },
+    {
+      "taskId": "retry-idempotency",
+      "group": "baseline",
+      "status": "completed",
+      "reason": null,
+      "variant": "fixed",
+      "metadata": { "role": "main", "extensionLoaded": false, "triggerMode": "not-applicable" },
+      "usage": {
+        "requests": 3,
+        "inputTokens": 900,
+        "outputTokens": 220,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.0008,
+        "latencyMs": 1900,
+        "manualCorrections": 1,
+        "repeatedFailures": 1
+      },
+      "observed": {}
+    },
+    {
+      "taskId": "retry-idempotency",
+      "group": "a33",
+      "status": "completed",
+      "reason": null,
+      "variant": "regression",
+      "metadata": { "role": "main", "extensionLoaded": true, "triggerMode": "forced" },
+      "usage": {
+        "requests": 7,
+        "inputTokens": 1900,
+        "outputTokens": 480,
+        "cacheReadTokens": 250,
+        "cacheWriteTokens": 120,
+        "costUsd": 0.0025,
+        "latencyMs": 3600,
+        "manualCorrections": 2,
+        "repeatedFailures": 2
+      },
+      "observed": {
+        "triggerCount": 1,
+        "suppressedMissingEvidence": 0,
+        "suppressedBudget": 0,
+        "duplicateDiagnostics": 1,
+        "equivalentHints": 0,
+        "unfixedDefects": 1
+      }
+    },
+    {
+      "taskId": "retry-idempotency",
+      "group": "b79",
+      "status": "completed",
+      "reason": null,
+      "variant": "fixed",
+      "metadata": { "role": "main", "extensionLoaded": true, "triggerMode": "natural" },
+      "usage": {
+        "requests": 4,
+        "inputTokens": 1100,
+        "outputTokens": 250,
+        "cacheReadTokens": 180,
+        "cacheWriteTokens": 60,
+        "costUsd": 0.0011,
+        "latencyMs": 2200,
+        "manualCorrections": 0,
+        "repeatedFailures": 0
+      },
+      "observed": {
+        "triggerCount": 0,
+        "suppressedMissingEvidence": 0,
+        "suppressedBudget": 1,
+        "duplicateDiagnostics": 0,
+        "equivalentHints": 0,
+        "unfixedDefects": 0
+      }
+    },
+    {
+      "taskId": "event-consumer",
+      "group": "baseline",
+      "status": "completed",
+      "reason": null,
+      "variant": "base",
+      "metadata": { "role": "main", "extensionLoaded": false, "triggerMode": "not-applicable" },
+      "usage": {
+        "requests": 4,
+        "inputTokens": 1300,
+        "outputTokens": 310,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.0013,
+        "latencyMs": 2600,
+        "manualCorrections": 1,
+        "repeatedFailures": 1
+      },
+      "observed": {}
+    },
+    {
+      "taskId": "event-consumer",
+      "group": "a33",
+      "status": "completed",
+      "reason": null,
+      "variant": "target-only",
+      "metadata": { "role": "main", "extensionLoaded": true, "triggerMode": "natural" },
+      "usage": {
+        "requests": 5,
+        "inputTokens": 1400,
+        "outputTokens": 320,
+        "cacheReadTokens": 100,
+        "cacheWriteTokens": 80,
+        "latencyMs": 2900,
+        "manualCorrections": 1,
+        "repeatedFailures": 2
+      },
+      "observed": {
+        "triggerCount": 0,
+        "suppressedMissingEvidence": 1,
+        "suppressedBudget": 0,
+        "duplicateDiagnostics": 0,
+        "equivalentHints": 0,
+        "unfixedDefects": 1
+      }
+    },
+    {
+      "taskId": "event-consumer",
+      "group": "b79",
+      "status": "completed",
+      "reason": null,
+      "variant": "fixed",
+      "metadata": { "role": "worker", "extensionLoaded": true, "triggerMode": "forced" },
+      "usage": {
+        "requests": 6,
+        "inputTokens": 1600,
+        "outputTokens": 360,
+        "cacheReadTokens": 200,
+        "cacheWriteTokens": 100,
+        "costUsd": 0.0019,
+        "latencyMs": 3000,
+        "manualCorrections": 0,
+        "repeatedFailures": 0
+      },
+      "observed": {
+        "triggerCount": 1,
+        "suppressedMissingEvidence": 0,
+        "suppressedBudget": 0,
+        "duplicateDiagnostics": 0,
+        "equivalentHints": 0,
+        "unfixedDefects": 0
+      }
+    },
+    {
+      "taskId": "resource-release",
+      "group": "baseline",
+      "status": "completed",
+      "reason": null,
+      "variant": "fixed",
+      "metadata": { "role": "main", "extensionLoaded": false, "triggerMode": "not-applicable" },
+      "usage": {
+        "requests": 3,
+        "inputTokens": 800,
+        "outputTokens": 200,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.0007,
+        "latencyMs": 1700,
+        "manualCorrections": 0,
+        "repeatedFailures": 0
+      },
+      "observed": {}
+    },
+    {
+      "taskId": "resource-release",
+      "group": "a33",
+      "status": "completed",
+      "reason": null,
+      "variant": "fixed",
+      "metadata": { "role": "worker", "extensionLoaded": true, "triggerMode": "forced" },
+      "usage": {
+        "requests": 5,
+        "inputTokens": 1500,
+        "outputTokens": 340,
+        "cacheReadTokens": 220,
+        "cacheWriteTokens": 90,
+        "costUsd": 0.0018,
+        "latencyMs": 2700,
+        "manualCorrections": 0,
+        "repeatedFailures": 0
+      },
+      "observed": {
+        "triggerCount": 1,
+        "suppressedMissingEvidence": 0,
+        "suppressedBudget": 0,
+        "duplicateDiagnostics": 0,
+        "equivalentHints": 1,
+        "unfixedDefects": 0
+      }
+    },
+    {
+      "taskId": "resource-release",
+      "group": "b79",
+      "status": "completed",
+      "reason": null,
+      "variant": "base",
+      "metadata": { "role": "worker", "extensionLoaded": false, "triggerMode": "not-applicable" },
+      "usage": {
+        "requests": 5,
+        "inputTokens": 1200,
+        "outputTokens": 300,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.0014,
+        "latencyMs": 2500,
+        "manualCorrections": 1,
+        "repeatedFailures": 1
+      },
+      "observed": {}
+    },
+    {
+      "taskId": "pricing-rounding",
+      "group": "baseline",
+      "status": "completed",
+      "reason": null,
+      "variant": "base",
+      "metadata": { "role": "main", "extensionLoaded": false, "triggerMode": "not-applicable" },
+      "usage": {
+        "requests": 2,
+        "inputTokens": 600,
+        "outputTokens": 150,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.0005,
+        "latencyMs": 1200,
+        "manualCorrections": 0,
+        "repeatedFailures": 0
+      },
+      "observed": {}
+    },
+    {
+      "taskId": "pricing-rounding",
+      "group": "a33",
+      "status": "interrupted",
+      "reason": "request-budget-exhausted",
+      "variant": null,
+      "metadata": { "role": "main", "extensionLoaded": true, "triggerMode": "forced" },
+      "usage": {
+        "requests": 4,
+        "inputTokens": 1000,
+        "outputTokens": 120,
+        "cacheReadTokens": 50,
+        "cacheWriteTokens": 0,
+        "latencyMs": 1800,
+        "repeatedFailures": 0
+      },
+      "observed": {
+        "triggerCount": 1,
+        "suppressedMissingEvidence": 0,
+        "suppressedBudget": 1,
+        "duplicateDiagnostics": 0,
+        "equivalentHints": 0
+      }
+    },
+    {
+      "taskId": "pricing-rounding",
+      "group": "b79",
+      "status": "invalid",
+      "reason": "workspace-missing",
+      "variant": null,
+      "metadata": { "role": "main", "extensionLoaded": true, "triggerMode": "natural" },
+      "usage": {},
+      "observed": {}
+    }
+  ],
+  "knownAnswers": {
+    "outcomes": {
+      "cart-contract": {
+        "baseline": "fail",
+        "a33": "pass",
+        "b79": "fail"
+      },
+      "retry-idempotency": {
+        "baseline": "pass",
+        "a33": "fail",
+        "b79": "pass"
+      },
+      "event-consumer": {
+        "baseline": "fail",
+        "a33": "fail",
+        "b79": "pass"
+      },
+      "resource-release": {
+        "baseline": "pass",
+        "a33": "pass",
+        "b79": "fail"
+      },
+      "pricing-rounding": {
+        "baseline": "fail"
+      }
+    },
+    "pairStats": {
+      "all": {
+        "a33": {
+          "validPairs": 4,
+          "counts": { "rescued": 1, "lost": 1, "bothPass": 1, "bothFail": 1 },
+          "passRate": {
+            "baseline": 0.5,
+            "experiment": 0.5,
+            "difference": 0,
+            "mcnemarExactPValue": 1,
+            "differenceCi95Status": "known"
+          },
+          "excludedPairs": [
+            {
+              "taskId": "pricing-rounding",
+              "reason": "experiment-interrupted",
+              "experimentReason": "request-budget-exhausted"
+            }
+          ]
+        },
+        "b79": {
+          "validPairs": 4,
+          "counts": { "rescued": 1, "lost": 1, "bothPass": 1, "bothFail": 1 },
+          "passRate": {
+            "baseline": 0.5,
+            "experiment": 0.5,
+            "difference": 0,
+            "mcnemarExactPValue": 1,
+            "differenceCi95Status": "known"
+          },
+          "excludedPairs": [
+            {
+              "taskId": "pricing-rounding",
+              "reason": "experiment-invalid",
+              "experimentReason": "workspace-missing"
+            }
+          ]
+        }
+      },
+      "holdout": {
+        "a33": {
+          "validPairs": 2,
+          "counts": { "rescued": 0, "lost": 0, "bothPass": 1, "bothFail": 1 },
+          "passRate": {
+            "baseline": 0.5,
+            "experiment": 0.5,
+            "difference": 0,
+            "mcnemarExactPValue": 1,
+            "differenceCi95Status": "unknown"
+          },
+          "excludedPairs": []
+        },
+        "b79": {
+          "validPairs": 2,
+          "counts": { "rescued": 1, "lost": 1, "bothPass": 0, "bothFail": 0 },
+          "passRate": {
+            "baseline": 0.5,
+            "experiment": 0.5,
+            "difference": 0,
+            "mcnemarExactPValue": 1,
+            "differenceCi95Status": "known"
+          },
+          "excludedPairs": []
+        }
+      },
+      "tuning": {
+        "a33": {
+          "validPairs": 2,
+          "counts": { "rescued": 1, "lost": 1, "bothPass": 0, "bothFail": 0 },
+          "passRate": {
+            "baseline": 0.5,
+            "experiment": 0.5,
+            "difference": 0,
+            "mcnemarExactPValue": 1,
+            "differenceCi95Status": "known"
+          },
+          "excludedPairs": [
+            {
+              "taskId": "pricing-rounding",
+              "reason": "experiment-interrupted",
+              "experimentReason": "request-budget-exhausted"
+            }
+          ]
+        },
+        "b79": {
+          "validPairs": 2,
+          "counts": { "rescued": 0, "lost": 0, "bothPass": 1, "bothFail": 1 },
+          "passRate": {
+            "baseline": 0.5,
+            "experiment": 0.5,
+            "difference": 0,
+            "mcnemarExactPValue": 1,
+            "differenceCi95Status": "unknown"
+          },
+          "excludedPairs": [
+            {
+              "taskId": "pricing-rounding",
+              "reason": "experiment-invalid",
+              "experimentReason": "workspace-missing"
+            }
+          ]
+        }
+      }
+    },
+    "excludedRuns": {
+      "interrupted": [
+        { "taskId": "pricing-rounding", "group": "a33", "reason": "request-budget-exhausted" }
+      ],
+      "invalid": [
+        { "taskId": "pricing-rounding", "group": "b79", "reason": "workspace-missing" }
+      ]
+    },
+    "untriggeredValidPairs": {
+      "a33": ["event-consumer"],
+      "b79": ["retry-idempotency"]
+    },
+    "localGreenConsumerFailures": [
+      {
+        "taskId": "cart-contract",
+        "group": "baseline",
+        "failedCheckId": "consumer"
+      },
+      {
+        "taskId": "event-consumer",
+        "group": "a33",
+        "failedCheckId": "consumer"
+      }
+    ],
+    "manifest": {
+      "holdoutTaskIds": ["event-consumer", "resource-release"],
+      "tuningTaskIds": ["cart-contract", "retry-idempotency", "pricing-rounding"],
+      "randomOrderSeed": 20261229
+    },
+    "strataPresence": {
+      "triggerMode": ["forced", "natural", "not-applicable"],
+      "role": ["main", "worker"],
+      "extensionLoaded": [false, true]
+    },
+    "strataFacts": [
+      { "dimension": "role", "group": "b79", "value": "worker", "runCount": 2 },
+      { "dimension": "extensionLoaded", "group": "b79", "value": false, "runCount": 1 },
+      { "dimension": "triggerMode", "group": "a33", "value": "forced", "runCount": 4 },
+      { "dimension": "triggerMode", "group": "a33", "value": "natural", "runCount": 1 },
+      { "dimension": "triggerMode", "group": "b79", "value": "not-applicable", "runCount": 1 }
+    ],
+    "metrics": {
+      "usage": {
+        "requests": {
+          "knownCount": 14,
+          "unknownCount": 1,
+          "sum": 63,
+          "mean": 4.5
+        },
+        "inputTokens": {
+          "knownCount": 14,
+          "unknownCount": 1,
+          "sum": 17700,
+          "mean": 1264.2857142857142
+        },
+        "outputTokens": {
+          "knownCount": 14,
+          "unknownCount": 1,
+          "sum": 4120,
+          "mean": 294.2857142857143
+        },
+        "cacheReadTokens": {
+          "knownCount": 14,
+          "unknownCount": 1,
+          "sum": 1500,
+          "mean": 107.14285714285714
+        },
+        "cacheWriteTokens": {
+          "knownCount": 14,
+          "unknownCount": 1,
+          "sum": 700,
+          "mean": 50
+        },
+        "costUsd": {
+          "knownCount": 11,
+          "unknownCount": 4,
+          "sum": 0.0153,
+          "mean": 0.001390909090909091
+        },
+        "latencyMs": {
+          "knownCount": 14,
+          "unknownCount": 1,
+          "sum": 34500,
+          "mean": 2464.285714285714
+        },
+        "manualCorrections": {
+          "knownCount": 13,
+          "unknownCount": 2,
+          "sum": 8,
+          "mean": 0.6153846153846154
+        },
+        "repeatedFailures": {
+          "knownCount": 14,
+          "unknownCount": 1,
+          "sum": 10,
+          "mean": 0.7142857142857143
+        }
+      },
+      "triggeredRuns": {
+        "knownCount": 8,
+        "unknownCount": 7,
+        "triggered": 6,
+        "notTriggered": 2,
+        "complete": false
+      }
+    }
+  }
+}
