@@ -1,5 +1,6 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
+import { evaluatePnpmFrozenInstall } from "./pnpm-frozen-install.ts";
 import { evaluatePnpmWorkspaceRoot } from "./pnpm-workspace-root.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
@@ -17,5 +18,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
   if (uvCandidate) candidates.push(uvCandidate);
   const pnpmRootCandidate = evaluatePnpmWorkspaceRoot(result);
   if (pnpmRootCandidate) candidates.push(pnpmRootCandidate);
+  const pnpmFrozenCandidate = evaluatePnpmFrozenInstall(result);
+  if (pnpmFrozenCandidate) candidates.push(pnpmFrozenCandidate);
   return candidates;
 }
