@@ -1,6 +1,6 @@
 const MAX_COMMAND_LENGTH = 4096;
 
-function tokenizeSimpleCommand(command: string): string[] | null {
+export function tokenizeSimpleCommand(command: string): string[] | null {
   const tokens: string[] = [];
   let current = "";
   let started = false;
