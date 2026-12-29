@@ -23,6 +23,7 @@ test("command parser: next accepts direct dev/build and explicit launchers, reje
     "pnpm exec -- next dev",
     "pnpm next build",
     "yarn next dev",
+    "NODE_ENV=production next build",
   ]) {
     assert.notEqual(parseDirectNextCommand(command), null, command);
   }
@@ -43,7 +44,6 @@ test("command parser: next accepts direct dev/build and explicit launchers, reje
     "next build $(echo x)",
     "next build $FLAG",
     "next build tests/*",
-    "FOO=1 next build",
     "cd app && next build",
     "timeout 10 next build",
     "echo next build",
@@ -68,6 +68,7 @@ test("command parser: expo install --check and expo-doctor accept explicit launc
     "pnpm expo-doctor",
     "yarn expo install --check",
     "npm exec -- expo-doctor",
+    "EXPO_NO_TELEMETRY=1 expo install --check",
   ]) {
     assert.notEqual(parseDirectExpoCheckCommand(command), null, command);
   }
@@ -85,7 +86,6 @@ test("command parser: expo install --check and expo-doctor accept explicit launc
     "expo install --check && echo done",
     "expo install --check | cat",
     "expo install --check $PKG",
-    "FOO=1 expo-doctor",
     "timeout 10 expo-doctor",
   ]) {
     assert.equal(parseDirectExpoCheckCommand(command), null, command);
@@ -101,6 +101,7 @@ test("command parser: flutter and dart analyze accept direct and fvm launchers o
     "dart analyze --no-fatal-infos",
     "fvm flutter analyze",
     "fvm dart analyze lib",
+    "FOO=1 flutter analyze",
   ]) {
     assert.notEqual(parseDirectFlutterAnalyzeCommand(command), null, command);
   }
@@ -117,7 +118,6 @@ test("command parser: flutter and dart analyze accept direct and fvm launchers o
     "flutter analyze && echo done",
     "flutter analyze | cat",
     "flutter analyze $DIR",
-    "FOO=1 flutter analyze",
     "timeout 10 flutter analyze",
     "fvm --version flutter analyze",
     "fvm flutter",
