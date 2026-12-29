@@ -114,7 +114,7 @@ export function runPi(project, options = {}) {
       extensionPaths.push(options.faultInject ? writeFaultWrapper(project, id, options.faultInject === true ? "tool_result" : options.faultInject) : repoRoot);
     }
     if (slot === "interfere" && options.interfere) {
-      extensionPaths.push(join(fixturesDir, "interfere.ts"));
+      extensionPaths.push(join(fixturesDir, options.interfereFixture ?? "interfere.ts"));
     }
   }
   if (options.probe !== false) extensionPaths.push(join(fixturesDir, "probe.ts"));
@@ -148,7 +148,7 @@ export function runPi(project, options = {}) {
     PI_MOD_PROVIDER_SCRIPT_FILE: scriptFile,
     PI_MOD_PROVIDER_LOG: providerLog,
     PI_MOD_PROBE_LOG: probeLog,
-    ...(options.interfere ? { PI_MOD_INTERFERE_CONFIG: JSON.stringify(options.interfere) } : {}),
+    ...(options.interfere ? { [options.interfereEnvKey ?? "PI_MOD_INTERFERE_CONFIG"]: JSON.stringify(options.interfere) } : {}),
     ...(options.env ?? {}),
   };
 

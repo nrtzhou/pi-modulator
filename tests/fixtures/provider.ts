@@ -11,7 +11,12 @@ export default function (pi: any) {
   const script = JSON.parse(readFileSync(process.env.PI_MOD_PROVIDER_SCRIPT_FILE!, "utf8")) as ScriptedResponse[];
   const logPath = process.env.PI_MOD_PROVIDER_LOG!;
   const log = (record: unknown) => appendFileSync(logPath, `${JSON.stringify(record)}\n`);
-  const faux = fauxProvider({ provider: "audit", models: [{ id: "stub", reasoning: true }] });
+  const extraModels = (process.env.PI_MOD_PROVIDER_MODELS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+  const models = [{ id: "stub", reasoning: true }, ...extraModels.map((id) => ({ id, reasoning: true }))];
+  const faux = fauxProvider({ provider: "audit", models });
   let index = 0;
   faux.setResponses(
     script.map((response) => (ctx: any) => {

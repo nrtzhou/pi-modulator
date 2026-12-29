@@ -6,7 +6,6 @@ import test from "node:test";
 import {
   assertPiBaseline,
   contextEditEntries,
-  fixturesDir,
   finalAssistantText,
   normalizedOriginalEvents,
   normalizedProviderRequests,
@@ -228,17 +227,20 @@ test("T26 isolation: RPC model change resets verified history while the same-mod
       { kind: "toolCalls", calls: [{ name: "read", args: { path: "src/payy.ts" } }] },
       { kind: "text", text: "DONE_TWO" },
     ];
-    const provider = join(fixturesDir, "t26-provider.ts");
     async function runScenario(changeModel) {
-      return runT26Rpc(project, { responses, product: "temp", providerPath: provider }, async (session) => {
-        await session.promptAndWait("STEP1 read file", "p1");
-        let setModelResponse = null;
-        if (changeModel) {
-          setModelResponse = await session.request({ id: "m1", type: "set_model", provider: "audit", modelId: "other" });
-        }
-        await session.promptAndWait("STEP2 read other file", "p2");
-        return { setModelResponse };
-      });
+      return runT26Rpc(
+        project,
+        { responses, product: "temp", env: { PI_MOD_PROVIDER_MODELS: "other" } },
+        async (session) => {
+          await session.promptAndWait("STEP1 read file", "p1");
+          let setModelResponse = null;
+          if (changeModel) {
+            setModelResponse = await session.request({ id: "m1", type: "set_model", provider: "audit", modelId: "other" });
+          }
+          await session.promptAndWait("STEP2 read other file", "p2");
+          return { setModelResponse };
+        },
+      );
     }
     const sameModel = await runScenario(false);
     assert.equal(sameModel.exitCode, 0, sameModel.stderr);
