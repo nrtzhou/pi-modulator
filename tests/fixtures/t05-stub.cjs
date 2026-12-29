@@ -13,5 +13,6 @@ if (!entry) {
   process.exit(97);
 }
 if (entry.stderr) process.stderr.write(entry.stderr);
-process.stdout.write(entry.output || "");
+const padding = Number(entry.padCount || 0) > 0 ? "x".repeat(Number(entry.padCount)) : "";
+process.stdout.write(`${entry.output || ""}${padding}`);
 process.exit(typeof entry.exitCode === "number" ? entry.exitCode : 0);
