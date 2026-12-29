@@ -1,7 +1,9 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
+import { evaluateAngularImportScope } from "./angular-import-scope.ts";
 import { evaluateCodegenProvenance } from "./codegen-provenance.ts";
 import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
 import { evaluateComposeState } from "./compose-state.ts";
+import { evaluateConvexArguments } from "./convex-arguments.ts";
 import { evaluateDiffHygiene } from "./diff-hygiene.ts";
 import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
 import { evaluateDjangoRemoval } from "./django-removal.ts";
@@ -45,12 +47,15 @@ import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
 import { evaluateStuckRepairTabuLedger } from "./stuck-repair-tabu-ledger.ts";
 import { evaluateSwiftObservedObject } from "./swift-observed-object.ts";
+import { evaluateTailwindConfigRemoved } from "./tailwind-config-removed.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
 import { evaluateTsNodeEsmImportExtension } from "./ts-node-esm-import-extension.ts";
 import { evaluateTimeoutLivenessTriage } from "./timeout-liveness-triage.ts";
 import { evaluateTypeScriptSafety } from "./typescript-safety.ts";
 import { evaluateUvLockStale } from "./uv-lock-stale.ts";
+import { evaluateValdiReactHook } from "./valdi-react-hook.ts";
+import { evaluateVuePropMutation } from "./vue-prop-mutation.ts";
 import { evaluateZeroHitSearchFallback } from "./zero-hit-search-fallback.ts";
 
 export function evaluateRules(result: VerifiedTurn): Candidate[] {
@@ -104,6 +109,11 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateReactHookOrder(result),
     evaluateReactAsyncEffect(result),
     evaluateNextClientServer(result),
+    evaluateAngularImportScope(result),
+    evaluateVuePropMutation(result),
+    evaluateConvexArguments(result),
+    evaluateValdiReactHook(result),
+    evaluateTailwindConfigRemoved(result),
     evaluateDjangoSchema(result),
     evaluateDjangoRemoval(result),
     evaluateRailsRemoval(result),
