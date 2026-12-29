@@ -12,6 +12,7 @@ export const E04_PRIORITY = 60;
 export function evaluateGitMixedIndex(result: VerifiedTurn): Candidate | null {
   const status = extractGitStatus(result);
   if (!status) return null;
+  if (status.unmergedPaths.length > 0) return null;
   if (status.stagedCount === 0) return null;
   const unstagedOrUntracked = status.unstagedCount + status.untrackedCount;
   if (unstagedOrUntracked === 0) return null;

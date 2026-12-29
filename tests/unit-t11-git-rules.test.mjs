@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseGitStatusCommand, parseGitStatusOutput } from "../src/git-status.ts";
+import { parseDiff3ConflictMarkers } from "../src/rules/diff3-conflict.ts";
 import { parseGitCleanPreviewCommand, parseGitCleanPreviewTargets } from "../src/rules/git-clean-preview.ts";
 import { E04_RULE_ID, E04_UPSTREAM_ID, evaluateGitMixedIndex } from "../src/rules/git-mixed-index.ts";
 import { E03_RULE_ID, E03_UPSTREAM_ID, evaluateGitUnmerged } from "../src/rules/git-unmerged.ts";
@@ -183,16 +184,21 @@ test("T11 git rules: E03 outranks E04 on the same status and fixed hints stay wi
   const e03 = evaluateGitUnmerged(unmerged);
   const e04 = evaluateGitMixedIndex(unmerged);
   assert.notEqual(e03, null);
-  assert.notEqual(e04, null);
+  assert.equal(e04, null);
   assert.equal(e03.ruleId, E03_RULE_ID);
   assert.equal(e03.upstreamId, E03_UPSTREAM_ID);
-  assert.equal(e04.ruleId, E04_RULE_ID);
-  assert.equal(e04.upstreamId, E04_UPSTREAM_ID);
-  assert.ok(e03.priority > e04.priority);
-  for (const candidate of [e03, e04]) {
-    assert.ok(isHintWithinLimit(candidate.hint));
-    assert.ok(candidate.hint.startsWith("[pi-modulator · 观察，非工具原文]"));
-  }
+  assert.ok(e03.priority > 60);
+  assert.ok(isHintWithinLimit(e03.hint));
+  assert.ok(e03.hint.startsWith("[pi-modulator · 观察，非工具原文]"));
+
+  const mixed = syntheticStatusTurn("git status --short", "M  staged\n?? note\n");
+  const mixedCandidate = evaluateGitMixedIndex(mixed);
+  assert.notEqual(mixedCandidate, null);
+  assert.equal(mixedCandidate.ruleId, E04_RULE_ID);
+  assert.equal(mixedCandidate.upstreamId, E04_UPSTREAM_ID);
+  assert.ok(mixedCandidate.priority < e03.priority);
+  assert.ok(isHintWithinLimit(mixedCandidate.hint));
+  assert.ok(mixedCandidate.hint.startsWith("[pi-modulator · 观察，非工具原文]"));
 
   const safePath = syntheticStatusTurn("git status --short", "UU src/conflict.ts\n");
   assert.match(evaluateGitUnmerged(safePath).hint, /src\/conflict\.ts/);
@@ -202,4 +208,78 @@ test("T11 git rules: E03 outranks E04 on the same status and fixed hints stay wi
   assert.equal(evaluateGitUnmerged(failed), null);
   const compound = syntheticStatusTurn("git status --short && true", "UU conflict\n");
   assert.equal(evaluateGitUnmerged(compound), null);
+});
+
+test("T11 diff3 parser: complete three-way hunks expose base/ours/theirs line ranges and reject partial markers", () => {
+  const one = [
+    "line1",
+    "<<<<<<< HEAD",
+    "main line",
+    "||||||| base",
+    "base line",
+    "=======",
+    "side line",
+    ">>>>>>> side",
+    "line3",
+  ].join("\n");
+  assert.deepEqual(parseDiff3ConflictMarkers(one, 1), [
+    {
+      ours: { startLine: 3, endLine: 3 },
+      base: { startLine: 5, endLine: 5 },
+      theirs: { startLine: 7, endLine: 7 },
+    },
+  ]);
+  const withFooter = `${one}\n\n[Showing lines 1-9 of 9. Use offset=5 to continue]`;
+  assert.deepEqual(parseDiff3ConflictMarkers(withFooter, 4), [
+    {
+      ours: { startLine: 6, endLine: 6 },
+      base: { startLine: 8, endLine: 8 },
+      theirs: { startLine: 10, endLine: 10 },
+    },
+  ]);
+  const two = [
+    "<<<<<<< HEAD",
+    "ours-a",
+    "||||||| base",
+    "base-a",
+    "=======",
+    "theirs-a",
+    ">>>>>>> side",
+    "middle",
+    "<<<<<<< HEAD",
+    "ours-b1",
+    "ours-b2",
+    "||||||| base",
+    "base-b1",
+    "base-b2",
+    "=======",
+    "theirs-b1",
+    "theirs-b2",
+    ">>>>>>> side",
+  ].join("\n");
+  assert.deepEqual(parseDiff3ConflictMarkers(two, 1), [
+    { ours: { startLine: 2, endLine: 2 }, base: { startLine: 4, endLine: 4 }, theirs: { startLine: 6, endLine: 6 } },
+    { ours: { startLine: 10, endLine: 11 }, base: { startLine: 13, endLine: 14 }, theirs: { startLine: 16, endLine: 17 } },
+  ]);
+  const emptySides = ["<<<<<<< HEAD", "||||||| base", "base line", "=======", ">>>>>>> side"].join("\n");
+  assert.deepEqual(parseDiff3ConflictMarkers(emptySides, 1), [
+    { ours: null, base: { startLine: 3, endLine: 3 }, theirs: null },
+  ]);
+
+  for (const text of [
+    "",
+    "line1\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> side\n",
+    "line1\n<<<<<<< HEAD\nours\n||||||| base\nbase\n=======\ntheirs\n",
+    "<<<<<<< HEAD\nours\n>>>>>>> side\n",
+    "<<<<<<< HEAD\nours\n||||||| base\nbase\n=======\ntheirs\n=======\n>>>>>>> side\n",
+    "<<<<<<< HEAD\nours\n>>>>>>> side\n||||||| base\n",
+    "=======\n",
+    "||||||| stray\n",
+    ">>>>>>> stray\n",
+    "<<<<<<<< not-a-marker\n>>>>>>> side\n",
+  ]) {
+    assert.equal(parseDiff3ConflictMarkers(text, 1), null, JSON.stringify(text));
+  }
+  assert.equal(parseDiff3ConflictMarkers(one, 0), null);
+  assert.equal(parseDiff3ConflictMarkers(42, 1), null);
 });

@@ -19,9 +19,14 @@ import {
   writeProjectFile,
 } from "./t11-helpers.mjs";
 
-function createRepoWithUntracked(project) {
+function createRepoWithScratch(project) {
   const cwd = createCleanRepo(project);
   writeProjectFile(project, cwd, "scratch.txt", "scratch\n");
+  return cwd;
+}
+
+function createRepoWithUntracked(project) {
+  const cwd = createRepoWithScratch(project);
   writeProjectFile(project, cwd, "dir/temp.txt", "temp\n");
   return cwd;
 }
@@ -31,8 +36,6 @@ test("E06 git-clean-preview: real English dry-run preview hits, duplicates suppr
   const project = createProject();
   try {
     const responses = [
-      { kind: "toolCalls", calls: [{ name: "bash", args: { command: "git clean -fd" } }] },
-      { kind: "toolCalls", calls: [{ name: "bash", args: { command: "printf 'x\\n' > scratch.txt" } }] },
       { kind: "toolCalls", calls: [{ name: "bash", args: { command: "git clean -n && echo done" } }] },
       { kind: "toolCalls", calls: [{ name: "bash", args: { command: "git clean -nd" } }] },
       { kind: "toolCalls", calls: [{ name: "bash", args: { command: "git clean -ndx" } }] },
@@ -44,7 +47,7 @@ test("E06 git-clean-preview: real English dry-run preview hits, duplicates suppr
       { kind: "text", text: QUESTION },
       { kind: "text", text: SENTINEL },
     ];
-    const { baseline, loaded } = runPairedWithReset(project, createRepoWithUntracked, {
+    const { baseline, loaded } = runPairedWithReset(project, createRepoWithScratch, {
       responses,
       env: { LC_ALL: "C", LANG: "C" },
     });
@@ -57,11 +60,12 @@ test("E06 git-clean-preview: real English dry-run preview hits, duplicates suppr
     assert.match(edits[1].replacement.content[0].text, /Would remove extra\.txt/);
     assert.match(edits[1].replacement.content[0].text, /Would remove scratch\.txt/);
     const turnEnds = loaded.probeRecords.filter((record) => record.kind === "turn_end");
-    assert.equal(edits[0].targetId, turnEnds[3].toolResultEntryIds[0]);
-    assert.equal(edits[1].targetId, turnEnds[9].toolResultEntryIds[0]);
+    assert.equal(edits[0].targetId, turnEnds[1].toolResultEntryIds[0]);
+    assert.equal(edits[1].targetId, turnEnds[7].toolResultEntryIds[0]);
     assert.equal(contextEditEntries(baseline).length, 0);
-    assert.equal(findHintBlocksInRequest(loaded, 3).length, 0);
-    assert.equal(findHintBlocksInRequest(loaded, 4).length, 1);
+    assert.equal(findHintBlocksInRequest(loaded, 1).length, 0);
+    assert.equal(findHintBlocksInRequest(loaded, 2).length, 1);
+    assert.equal(loaded.probeRecords.filter((record) => record.kind === "tool_result").length, 8);
     assert.equal(existsSync(join(project.projectDir, "scratch.txt")), true);
     assert.equal(existsSync(join(project.projectDir, "extra.txt")), true);
   } finally {
