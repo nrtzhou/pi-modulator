@@ -4,6 +4,7 @@ import { isHintWithinLimit } from "../limits.ts";
 import { normalizeSafeRelativePath } from "../path-safety.ts";
 import { SOURCE_LABEL } from "../budget.ts";
 import { verifyEditChange, type EditSideLine, type VerifiedEditChange } from "../edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText, isSuccessfulWriteText } from "../host-result.ts";
 import { scriptLineStartsInCode } from "../write-syntax.ts";
 import { collectValidReadHistory, stripReadContinuationNote } from "../history-projection.ts";
 
@@ -25,12 +26,6 @@ interface MarkerLine {
   kind: MarkerKind;
   line: number;
   text: string;
-}
-
-function firstTextBlock(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
 }
 
 function hasExistingHygieneDiagnostic(result: VerifiedTurn): boolean {
@@ -155,20 +150,20 @@ export function evaluateDiffHygiene(result: VerifiedTurn): Candidate | null {
   const rawPath = result.input.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path) return null;
-  const first = firstTextBlock(result);
+  const first = firstTextBlock(result.contentBlocks);
   if (!first) return null;
 
   let markers: MarkerLine[];
   if (result.toolName === "edit") {
     if (!Array.isArray(result.input.edits)) return null;
-    if (first !== `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`) return null;
+    if (!isSuccessfulEditText(first, result.input.edits.length, rawPath)) return null;
     if (hasExistingHygieneDiagnostic(result)) return null;
     const change = verifyEditChange(result.input, result.details);
     if (!change) return null;
     markers = editMarkers(path, change);
   } else {
     if (typeof result.input.content !== "string") return null;
-    if (first !== `Successfully wrote to ${rawPath}`) return null;
+    if (!isSuccessfulWriteText(first, rawPath)) return null;
     if (hasExistingHygieneDiagnostic(result)) return null;
     markers = writeMarkers(result, path, result.input.content);
   }

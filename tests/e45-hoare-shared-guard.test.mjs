@@ -6,6 +6,7 @@ import {
   createProject,
   finalAssistantText,
   findHintBlocksInRequest,
+  SOURCE_LABEL,
 } from "./harness.mjs";
 import { assertHintDeliveries, assertSilentRun } from "./t09-helpers.mjs";
 import {
@@ -17,11 +18,7 @@ import {
   writeCall,
   writeFiles,
 } from "./e13-e17-helpers.mjs";
-import {
-  buildHoareSharedGuardHint,
-  E45_RULE_ID,
-  E45_UPSTREAM_ID,
-} from "../src/rules/hoare-shared-guard.ts";
+import { E45_RULE_ID, E45_UPSTREAM_ID } from "../src/rules/hoare-shared-guard.ts";
 
 const DEFAULTS_PATH = "src/config/defaults.mjs";
 const POLICY_PATH = "src/services/policy.mjs";
@@ -45,6 +42,7 @@ const POLICY_OLD = "  return cfg;\n";
 const POLICY_NEW = "  cfg.tags.push(tag);\n  return cfg;\n";
 
 const POLICY_AFTER = POLICY_BEFORE.replace(POLICY_OLD, POLICY_NEW);
+const E45_HINT = `${SOURCE_LABEL} 本次编辑在 ${POLICY_PATH} 通过别名或浅拷贝原地修改共享默认对象 DEFAULT_POLICY.tags 的嵌套值；请改用独立深拷贝。`;
 
 test("E45 hoare-shared-guard real Pi 1.12.0: a shallow copy nested mutation delivers one bounded hint with workflow parity", () => {
   assertPiBaseline();
@@ -59,7 +57,7 @@ test("E45 hoare-shared-guard real Pi 1.12.0: a shallow copy nested mutation deli
       { kind: "text", text: SENTINEL },
     ];
     const { baseline, loaded } = runFrameworkPair(project, prepare, { responses });
-    const expected = buildHoareSharedGuardHint(POLICY_PATH, "DEFAULT_POLICY", "tags");
+    const expected = E45_HINT;
     assert.equal(E45_RULE_ID, "E45");
     assert.equal(E45_UPSTREAM_ID, "hoare-shared-guard");
     assert.ok(Buffer.byteLength(expected, "utf8") <= 256);

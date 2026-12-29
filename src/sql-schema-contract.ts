@@ -1,5 +1,6 @@
 import { blankSqlSingleQuotedStrings, extractSqlStatements, stripSqlComments } from "./sql-statement.ts";
 import { isSafeSqlIdentifier } from "./contract-guard-evidence.ts";
+import { escapeRegExp, skipSpaces } from "./js-source-scan.ts";
 
 // Pure SQL schema/query coupling parser for E39. Only static DDL from the
 // verified edit and previously observed static queries are considered;
@@ -144,12 +145,6 @@ function parseTableRefAt(sql: string, start: number): { qualifier: string | null
     return { qualifier: match[1].toLowerCase(), name: match[2].toLowerCase(), endIndex: start + match[0].length };
   }
   return { qualifier: null, name: match[1].toLowerCase(), endIndex: start + match[0].length };
-}
-
-function skipSpaces(sql: string, start: number): number {
-  let cursor = start;
-  while (cursor < sql.length && /\s/.test(sql[cursor])) cursor += 1;
-  return cursor;
 }
 
 function parseAlias(sql: string, start: number): { alias: string | null; endIndex: number } {
@@ -380,10 +375,6 @@ function parseQueryStatement(statement: { sql: string; line: number }): ParsedQu
 
 function refMatchesDelta(ref: QueryTable, delta: SqlSchemaDelta): boolean {
   return ref.name === delta.name && (ref.qualifier ?? null) === (delta.qualifier ?? null);
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function firstRemovedReference(

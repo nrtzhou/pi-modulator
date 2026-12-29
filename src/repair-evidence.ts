@@ -4,6 +4,7 @@ import { isKnownReadOnlyGitCommand } from "./git-evidence.ts";
 import { isPlainObject } from "./json.ts";
 import { normalizeSafeRelativePath } from "./path-safety.ts";
 import { containsSensitiveText } from "./sensitive.ts";
+import { firstTextBlock, isSuccessfulEditText, isSuccessfulWriteText } from "./host-result.ts";
 import { parseStackCommand } from "./stack-command.ts";
 import { hasUnsafeTextMarkers } from "./tools.ts";
 import type { VerifiedTurn } from "./types.ts";
@@ -42,12 +43,6 @@ export type RepairEvent =
 
 const MAX_REPLAY_TEXT_LENGTH = 512 * 1024;
 
-function firstText(projected: ProjectedRecord): string | null {
-  const first = projected.resultContent[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
-
 export function applyEditFragments(text: string, fragments: readonly RepairEditFragment[]): string | null {
   let current = text;
   for (const fragment of fragments) {
@@ -65,7 +60,7 @@ function classifyRead(record: VerifiedRecord, projected: ProjectedRecord, order:
   if (!projected.path || record.targetPath !== projected.path) return null;
   if (!isPlainObject(projected.args)) return null;
   if (projected.args.offset !== undefined && projected.args.offset !== 1) return null;
-  const text = firstText(projected);
+  const text = firstTextBlock(projected.resultContent);
   if (text === null || text.length === 0 || text.length > MAX_REPLAY_TEXT_LENGTH) return null;
   if (stripReadContinuationNote(text) !== text) return null;
   if (hasUnsafeTextMarkers(text) || containsSensitiveText(text)) return null;
@@ -83,7 +78,7 @@ function classifyModification(
   const rawPath = projected.args.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path || record.targetPath !== path) return "break";
-  const text = firstText(projected);
+  const text = firstTextBlock(projected.resultContent);
   if (text === null) return "break";
   if (record.toolName === "edit") {
     const edits = projected.args.edits;
@@ -94,7 +89,7 @@ function classifyModification(
       if (edit.oldText.length === 0) return "break";
       if (edit.oldText !== edit.newText) fragments.push({ oldText: edit.oldText, newText: edit.newText });
     }
-    if (text !== `Successfully replaced ${edits.length} block(s) in ${rawPath}.`) return "break";
+    if (!isSuccessfulEditText(text, edits.length, rawPath)) return "break";
     if (fragments.length === 0) return null;
     return {
       type: "modification",
@@ -104,7 +99,7 @@ function classifyModification(
   }
   if (record.toolName === "write") {
     if (typeof projected.args.content !== "string") return "break";
-    if (text !== `Successfully wrote to ${rawPath}`) return "break";
+    if (!isSuccessfulWriteText(text, rawPath)) return "break";
     return {
       type: "modification",
       order,
@@ -167,7 +162,7 @@ function classifyBash(record: VerifiedRecord, projected: ProjectedRecord, order:
   const command = projected.args.command;
   const words = parseStackCommand(command);
   if (!words) return "break";
-  const text = firstText(projected);
+  const text = firstTextBlock(projected.resultContent);
   if (text === null) return "break";
   if (record.isError === false) {
     if (record.exitCode !== 0) return "break";

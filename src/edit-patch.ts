@@ -1,3 +1,4 @@
+import { normalizeNewlines } from "./diagnostic-text.ts";
 import { isPlainObject } from "./json.ts";
 
 // Cross-check successful `edit` calls: the model request parameters and both
@@ -47,9 +48,10 @@ const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/;
 const DIFF_LINE = /^([ +\-]) *(\d+) (.*)$/;
 
 function splitFragmentLines(text: string): string[] {
-  const lines = text.split("\n").map((line) => (line.endsWith("\r") ? line.slice(0, -1) : line));
-  if (lines.length > 0 && lines[lines.length - 1] === "" && text.endsWith("\n")) lines.pop();
-  if (text === "") return [];
+  const normalized = normalizeNewlines(text);
+  const lines = normalized.split("\n");
+  if (lines.length > 0 && lines[lines.length - 1] === "" && normalized.endsWith("\n")) lines.pop();
+  if (normalized === "") return [];
   return lines;
 }
 
@@ -276,8 +278,8 @@ function replayFragments(prior: string, edits: unknown[]): string | null {
   let current = prior;
   for (const edit of edits) {
     if (!isPlainObject(edit) || typeof edit.oldText !== "string" || typeof edit.newText !== "string") return null;
-    const oldText = edit.oldText.replace(/\r\n/g, "\n");
-    const newText = edit.newText.replace(/\r\n/g, "\n");
+    const oldText = normalizeNewlines(edit.oldText);
+    const newText = normalizeNewlines(edit.newText);
     if (oldText.length === 0 || oldText === newText) return null;
     const first = current.indexOf(oldText);
     if (first < 0) return null;
@@ -334,7 +336,7 @@ export function replayVerifiedEdit(input: unknown, details: unknown, priorText: 
   if (!diff) return null;
   if (!sameLines(patch.added, diff.added) || !sameLines(patch.removed, diff.removed)) return null;
   if (patch.firstChangedLine !== details.firstChangedLine) return null;
-  const before = priorText.replace(/\r\n/g, "\n");
+  const before = normalizeNewlines(priorText);
   const rawEdits = isPlainObject(input) && Array.isArray(input.edits) ? input.edits : [];
   const after = replayFragments(before, rawEdits);
   if (after === null) return null;
@@ -373,12 +375,8 @@ export function verifyEditChange(input: unknown, details: unknown): VerifiedEdit
   return verifiedChange(host.patch);
 }
 
-function normalizeEditedText(text: string): string {
-  return text.replace(/\r\n?/g, "\n");
-}
-
 function splitFileLines(text: string): string[] {
-  const normalized = normalizeEditedText(text);
+  const normalized = normalizeNewlines(text);
   const lines = normalized.split("\n");
   if (lines.length > 0 && lines[lines.length - 1] === "" && normalized.endsWith("\n")) lines.pop();
   return normalized === "" ? [] : lines;
@@ -388,18 +386,33 @@ function splitFileLines(text: string): string[] {
 // Non-matching or ambiguous fragments are rejected rather than guessed.
 export function replayEditFragments(beforeText: string, input: unknown): string | null {
   if (!isPlainObject(input) || !Array.isArray(input.edits) || input.edits.length === 0) return null;
-  let text = normalizeEditedText(beforeText);
+  let text = normalizeNewlines(beforeText);
   for (const edit of input.edits) {
     if (!isPlainObject(edit) || typeof edit.oldText !== "string" || typeof edit.newText !== "string") return null;
     if (edit.oldText.length === 0 || edit.oldText === edit.newText) return null;
-    const oldText = normalizeEditedText(edit.oldText);
-    const newText = normalizeEditedText(edit.newText);
+    const oldText = normalizeNewlines(edit.oldText);
+    const newText = normalizeNewlines(edit.newText);
     const first = text.indexOf(oldText);
     if (first < 0) return null;
     if (text.indexOf(oldText, first + 1) >= 0) return null;
     text = text.slice(0, first) + newText + text.slice(first + oldText.length);
   }
   return text;
+}
+
+// Check that every host hunk line matches the corresponding before/after line.
+export function matchesEditHunks(before: string, after: string, hunks: readonly EditHunk[]): boolean {
+  const beforeLines = normalizeNewlines(before).split("\n");
+  const afterLines = normalizeNewlines(after).split("\n");
+  for (const hunk of hunks) {
+    for (const line of hunk.oldLines) {
+      if (beforeLines[line.line - 1] !== line.text) return false;
+    }
+    for (const line of hunk.newLines) {
+      if (afterLines[line.line - 1] !== line.text) return false;
+    }
+  }
+  return true;
 }
 
 // Cross-check line-based host diffs with a replayed edit when fragments touch

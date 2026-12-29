@@ -4,6 +4,7 @@ import { isHintWithinLimit } from "../limits.ts";
 import { collectValidReadHistory } from "../history-projection.ts";
 import { normalizeCwd, normalizeSafeRelativePath } from "../path-safety.ts";
 import { SOURCE_LABEL } from "../budget.ts";
+import { firstTextBlock } from "../host-result.ts";
 
 // Upstream ID: universal / missing-path (independent implementation).
 const ENOENT_PATTERN = /^ENOENT: no such file or directory, (?:access|open|stat) '([^'\r\n]+)'\n?$/;
@@ -57,9 +58,9 @@ function parseReadEnoent(result: VerifiedTurn, cwd: string): string | null {
   if (!isPlainObject(result.input) || typeof result.input.path !== "string") return null;
   const missing = normalizeSafeRelativePath(result.input.path);
   if (!missing) return null;
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  const match = ENOENT_PATTERN.exec(first.text);
+  const text = firstTextBlock(result.contentBlocks);
+  if (text === null) return null;
+  const match = ENOENT_PATTERN.exec(text);
   if (!match) return null;
   const base = cwd === "/" ? "" : cwd;
   if (match[1] !== `${base}/${missing}`) return null;

@@ -6,6 +6,7 @@ import {
   createProject,
   finalAssistantText,
   findHintBlocksInRequest,
+  SOURCE_LABEL,
 } from "./harness.mjs";
 import { assertHintDeliveries, assertSilentRun } from "./t09-helpers.mjs";
 import {
@@ -17,11 +18,7 @@ import {
   writeCall,
   writeFiles,
 } from "./e13-e17-helpers.mjs";
-import {
-  buildGrayAsyncToctouHint,
-  E46_RULE_ID,
-  E46_UPSTREAM_ID,
-} from "../src/rules/gray-async-toctou-guard.ts";
+import { E46_RULE_ID, E46_UPSTREAM_ID } from "../src/rules/gray-async-toctou-guard.ts";
 
 const SPEND_PATH = "src/services/spend.mjs";
 const SPEND_BEFORE = `export async function spend(walletRepo, fraudClient, userId, amount) {
@@ -36,8 +33,10 @@ const SPEND_NEW = `  await fraudClient.verify(userId, amount);
   return acct;
 `;
 const SPEND_AFTER = SPEND_BEFORE.replace(SPEND_OLD, SPEND_NEW);
+const SPEND_HINT = `${SOURCE_LABEL} 本次编辑在 ${SPEND_PATH} 的异步流程中，同一状态 walletRepo 的检查与写入之间新增 await 等待；请核对并发交错，或改用事务、互斥或原子接口。`;
 
 const WITHDRAW_PATH = "src/services/withdraw.mjs";
+const WITHDRAW_HINT = `${SOURCE_LABEL} 本次编辑在 ${WITHDRAW_PATH} 的异步流程中，同一状态 account.balance 的检查与写入之间新增 await 等待；请核对并发交错，或改用事务、互斥或原子接口。`;
 const WITHDRAW_BEFORE = `export async function withdraw(account, amount) {
   if (account.balance < amount) throw new Error('insufficient');
   account.balance = account.balance - amount;
@@ -83,8 +82,8 @@ test("E46 gray-async-toctou-guard real Pi 1.12.0: new awaited windows on same st
       { kind: "text", text: SENTINEL },
     ];
     const { baseline, loaded } = runFrameworkPair(project, prepare, { responses });
-    const spendHint = buildGrayAsyncToctouHint(SPEND_PATH, "walletRepo");
-    const withdrawHint = buildGrayAsyncToctouHint(WITHDRAW_PATH, "account.balance");
+    const spendHint = SPEND_HINT;
+    const withdrawHint = WITHDRAW_HINT;
     assert.equal(E46_RULE_ID, "E46");
     assert.equal(E46_UPSTREAM_ID, "gray-async-toctou-guard");
     assert.notEqual(spendHint, withdrawHint);

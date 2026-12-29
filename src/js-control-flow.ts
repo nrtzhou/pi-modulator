@@ -3,7 +3,7 @@
 // literals blanked with offsets preserved), so structure can be scanned
 // without treating examples as code.
 
-import { scanJsSource } from "./js-source-scan.ts";
+import { findMatchingDelimiter, lineNumberAt, scanJsSource, skipSpaces } from "./js-source-scan.ts";
 
 export interface JsFunctionRange {
   name: string;
@@ -68,41 +68,8 @@ function isWordChar(value: string | undefined): boolean {
   return value !== undefined && /[A-Za-z0-9_$]/.test(value);
 }
 
-function skipSpaces(code: string, index: number): number {
-  let cursor = index;
-  while (cursor < code.length && /\s/.test(code[cursor])) cursor += 1;
-  return cursor;
-}
-
 export function maskedJsCode(text: string): string {
   return scanJsSource(text).code;
-}
-
-export function findMatchingDelimiter(
-  code: string,
-  openIndex: number,
-  openChar: string,
-  closeChar: string,
-): number {
-  let depth = 0;
-  for (let index = openIndex; index < code.length; index += 1) {
-    const char = code[index];
-    if (char === openChar) depth += 1;
-    else if (char === closeChar) {
-      depth -= 1;
-      if (depth === 0) return index;
-    }
-  }
-  return -1;
-}
-
-export function lineNumberAt(code: string, offset: number): number {
-  let line = 1;
-  const end = Math.min(Math.max(offset, 0), code.length);
-  for (let index = 0; index < end; index += 1) {
-    if (code.charCodeAt(index) === 10) line += 1;
-  }
-  return line;
 }
 
 function findArrowAfterReturnType(code: string, start: number): number {
@@ -191,8 +158,7 @@ function pushFunctionRange(
   });
 }
 
-export function extractJsFunctions(code: string): JsFunctionRange[] {
-  const functions: JsFunctionRange[] = [];
+function collectNamedFunctionRanges(code: string, functions: JsFunctionRange[]): void {
   const namedFn = /(?:^|[^\w$.])((?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\()/g;
   for (let match = namedFn.exec(code); match; match = namedFn.exec(code)) {
     const declarationStart = match.index + match[0].length - match[1].length;
@@ -203,61 +169,79 @@ export function extractJsFunctions(code: string): JsFunctionRange[] {
     if (closeParen < 0) continue;
     pushFunctionRange(functions, code, match[2], declarationStart, openParen, closeParen);
   }
+}
+
+function pushAssignedArrowRange(
+  code: string,
+  functions: JsFunctionRange[],
+  name: string,
+  declarationStart: number,
+  cursor: number,
+): void {
+  if (code[cursor] === "(") {
+    const openParen = cursor;
+    const closeParen = findMatchingDelimiter(code, cursor, "(", ")");
+    if (closeParen < 0) return;
+    const parameters = code.slice(openParen + 1, closeParen);
+    let arrow = skipSpaces(code, closeParen + 1);
+    if (code[arrow] === ":") {
+      const found = findArrowAfterReturnType(code, arrow + 1);
+      if (found < 0) return;
+      arrow = found;
+    }
+    if (!code.startsWith("=>", arrow)) return;
+    arrow = skipSpaces(code, arrow + 2);
+    if (code[arrow] !== "{") return;
+    const closeBrace = findMatchingDelimiter(code, arrow, "{", "}");
+    if (closeBrace < 0) return;
+    functions.push({ name, declarationStart, bodyStart: arrow, bodyEnd: closeBrace + 1, parameters });
+    return;
+  }
+  const parameter = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(code.slice(cursor, cursor + 65));
+  if (!parameter) return;
+  let arrow = skipSpaces(code, cursor + parameter[0].length);
+  if (!code.startsWith("=>", arrow)) return;
+  arrow = skipSpaces(code, arrow + 2);
+  if (code[arrow] !== "{") return;
+  const closeBrace = findMatchingDelimiter(code, arrow, "{", "}");
+  if (closeBrace < 0) return;
+  functions.push({ name, declarationStart, bodyStart: arrow, bodyEnd: closeBrace + 1, parameters: parameter[0] });
+}
+
+function pushAssignedFunctionRange(
+  code: string,
+  functions: JsFunctionRange[],
+  name: string,
+  declarationStart: number,
+  cursorStart: number,
+): void {
+  let cursor = skipSpaces(code, cursorStart);
+  if (code.startsWith("async", cursor) && !isWordChar(code[cursor + 5])) {
+    cursor = skipSpaces(code, cursor + 5);
+  }
+  if (code.startsWith("function", cursor) && !isWordChar(code[cursor + 8])) {
+    let bodyCursor = skipSpaces(code, cursor + 8);
+    if (isWordChar(code[bodyCursor])) {
+      while (bodyCursor < code.length && isWordChar(code[bodyCursor])) bodyCursor += 1;
+      bodyCursor = skipSpaces(code, bodyCursor);
+    }
+    if (code[bodyCursor] !== "(") return;
+    const closeParen = findMatchingDelimiter(code, bodyCursor, "(", ")");
+    if (closeParen < 0) return;
+    pushFunctionRange(functions, code, name, declarationStart, bodyCursor, closeParen);
+    return;
+  }
+  pushAssignedArrowRange(code, functions, name, declarationStart, cursor);
+}
+
+export function extractJsFunctions(code: string): JsFunctionRange[] {
+  const functions: JsFunctionRange[] = [];
+  collectNamedFunctionRanges(code, functions);
 
   const assigned = /(?:^|[^\w$.])((?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*)/g;
   for (let match = assigned.exec(code); match; match = assigned.exec(code)) {
     const declarationStart = match.index + match[0].length - match[1].length;
-    const name = match[2];
-    let cursor = skipSpaces(code, assigned.lastIndex);
-    if (code.startsWith("async", cursor) && !isWordChar(code[cursor + 5])) {
-      cursor = skipSpaces(code, cursor + 5);
-    }
-    if (code.startsWith("function", cursor) && !isWordChar(code[cursor + 8])) {
-      cursor = skipSpaces(code, cursor + 8);
-      if (isWordChar(code[cursor])) {
-        while (cursor < code.length && isWordChar(code[cursor])) cursor += 1;
-        cursor = skipSpaces(code, cursor);
-      }
-      if (code[cursor] !== "(") continue;
-      const closeParen = findMatchingDelimiter(code, cursor, "(", ")");
-      if (closeParen < 0) continue;
-      pushFunctionRange(functions, code, name, declarationStart, cursor, closeParen);
-      continue;
-    }
-    if (code[cursor] === "(") {
-      const openParen = cursor;
-      const closeParen = findMatchingDelimiter(code, cursor, "(", ")");
-      if (closeParen < 0) continue;
-      const parameters = code.slice(openParen + 1, closeParen);
-      let arrow = skipSpaces(code, closeParen + 1);
-      if (code[arrow] === ":") {
-        const found = findArrowAfterReturnType(code, arrow + 1);
-        if (found < 0) continue;
-        arrow = found;
-      }
-      if (!code.startsWith("=>", arrow)) continue;
-      arrow = skipSpaces(code, arrow + 2);
-      if (code[arrow] !== "{") continue;
-      const closeBrace = findMatchingDelimiter(code, arrow, "{", "}");
-      if (closeBrace < 0) continue;
-      functions.push({ name, declarationStart, bodyStart: arrow, bodyEnd: closeBrace + 1, parameters });
-      continue;
-    }
-    const parameter = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(code.slice(cursor, cursor + 65));
-    if (!parameter) continue;
-    let arrow = skipSpaces(code, cursor + parameter[0].length);
-    if (!code.startsWith("=>", arrow)) continue;
-    arrow = skipSpaces(code, arrow + 2);
-    if (code[arrow] !== "{") continue;
-    const closeBrace = findMatchingDelimiter(code, arrow, "{", "}");
-    if (closeBrace < 0) continue;
-    functions.push({
-      name,
-      declarationStart,
-      bodyStart: arrow,
-      bodyEnd: closeBrace + 1,
-      parameters: parameter[0],
-    });
+    pushAssignedFunctionRange(code, functions, match[2], declarationStart, assigned.lastIndex);
   }
 
   const seen = new Set<string>();

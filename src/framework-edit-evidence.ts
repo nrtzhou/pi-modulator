@@ -1,8 +1,10 @@
 import type { VerifiedTurn } from "./types.ts";
+import { normalizeNewlines } from "./diagnostic-text.ts";
 import { isPlainObject } from "./json.ts";
 import { normalizeSafeRelativePath } from "./path-safety.ts";
 import { collectValidReadHistory, stripReadContinuationNote } from "./history-projection.ts";
-import { verifyEditChange, type EditHunk } from "./edit-patch.ts";
+import { matchesEditHunks, verifyEditChange } from "./edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText, isSuccessfulWriteText } from "./host-result.ts";
 import { collectSeenFiles, dirnamePosix, joinPosix, nearestSeenFile, parseJsonConfig, type SeenFile } from "./esm-import-evidence.ts";
 
 // Shared evidence for stack-specific edit observations. Everything here is
@@ -22,34 +24,6 @@ export interface OwningPackage {
   data: Record<string, unknown>;
 }
 
-function firstTextBlock(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
-
-function splitLines(text: string): string[] {
-  return text.split("\n").map((line) => (line.endsWith("\r") ? line.slice(0, -1) : line));
-}
-
-function matchesHunkSide(lines: string[], side: EditHunk["oldLines"]): boolean {
-  for (const item of side) {
-    if (item.line < 1 || lines[item.line - 1] === undefined) return false;
-    if (lines[item.line - 1] !== item.text) return false;
-  }
-  return true;
-}
-
-function matchesVerifiedHunks(before: string, after: string, hunks: EditHunk[]): boolean {
-  const beforeLines = splitLines(before);
-  const afterLines = splitLines(after);
-  for (const hunk of hunks) {
-    if (!matchesHunkSide(beforeLines, hunk.oldLines)) return false;
-    if (!matchesHunkSide(afterLines, hunk.newLines)) return false;
-  }
-  return true;
-}
-
 function latestCompleteRead(result: VerifiedTurn, path: string): string | null {
   const reads = collectValidReadHistory(result).filter(
     (read) => read.path === path && read.offset === 1 && stripReadContinuationNote(read.text) === read.text,
@@ -65,33 +39,37 @@ export function collectEditTransition(result: VerifiedTurn): EditTransition | nu
   const rawPath = result.input.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path) return null;
-  const first = firstTextBlock(result);
+  const first = firstTextBlock(result.contentBlocks);
   if (!first) return null;
-  const before = latestCompleteRead(result, path);
-  if (before === null || before.length === 0 || before.length > MAX_FRAMEWORK_SOURCE_BYTES) return null;
+  const prior = latestCompleteRead(result, path);
+  if (prior === null || prior.length === 0 || prior.length > MAX_FRAMEWORK_SOURCE_BYTES) return null;
+  const before = normalizeNewlines(prior);
 
   if (result.toolName === "edit") {
     if (!Array.isArray(result.input.edits) || result.input.edits.length === 0) return null;
-    if (first !== `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`) return null;
+    if (!isSuccessfulEditText(first, result.input.edits.length, rawPath)) return null;
     const change = verifyEditChange(result.input, result.details);
     if (!change) return null;
     let after = before;
     for (const edit of result.input.edits) {
       if (!isPlainObject(edit) || typeof edit.oldText !== "string" || typeof edit.newText !== "string") return null;
-      const index = after.indexOf(edit.oldText);
+      const oldText = normalizeNewlines(edit.oldText);
+      const newText = normalizeNewlines(edit.newText);
+      const index = after.indexOf(oldText);
       if (index < 0) return null;
-      if (after.indexOf(edit.oldText, index + 1) !== -1) return null;
-      after = after.slice(0, index) + edit.newText + after.slice(index + edit.oldText.length);
+      if (after.indexOf(oldText, index + 1) !== -1) return null;
+      after = after.slice(0, index) + newText + after.slice(index + oldText.length);
       if (after.length > MAX_FRAMEWORK_SOURCE_BYTES) return null;
     }
-    if (!matchesVerifiedHunks(before, after, change.hunks)) return null;
+    if (!matchesEditHunks(before, after, change.hunks)) return null;
     return { path, before, after };
   }
 
   if (typeof result.input.content !== "string") return null;
-  if (first !== `Successfully wrote to ${rawPath}`) return null;
-  if (result.input.content.length > MAX_FRAMEWORK_SOURCE_BYTES) return null;
-  return { path, before, after: result.input.content };
+  if (!isSuccessfulWriteText(first, rawPath)) return null;
+  const after = normalizeNewlines(result.input.content);
+  if (after.length > MAX_FRAMEWORK_SOURCE_BYTES) return null;
+  return { path, before, after };
 }
 
 export function findOwningPackage(result: VerifiedTurn, targetPath: string): OwningPackage | null {

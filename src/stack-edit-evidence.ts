@@ -3,9 +3,11 @@
 // agree on a unique replay; no rule reads files itself.
 
 import type { VerifiedTurn } from "./types.ts";
+import { normalizeNewlines } from "./diagnostic-text.ts";
 import { isPlainObject } from "./json.ts";
 import { normalizeSafeRelativePath } from "./path-safety.ts";
-import { verifyEditPatch, type VerifiedEditChange } from "./edit-patch.ts";
+import { matchesEditHunks, verifyEditPatch, type VerifiedEditChange } from "./edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText } from "./host-result.ts";
 import { collectSeenFiles, dirnamePosix, findSeenFile, joinPosix, parseJsonConfig, type SeenFile } from "./esm-import-evidence.ts";
 
 // Shared T15 stack-edit priority: below line-localized E02 (60) and above
@@ -112,19 +114,9 @@ export function readTsConfig(file: SeenFile): boolean {
   return isPlainObject(parseJsonConfig(file.text));
 }
 
-function firstText(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
-
-function splitEditLines(text: string): string[] {
-  return text.split("\n").map((line) => (line.endsWith("\r") ? line.slice(0, -1) : line));
-}
-
 function matchesVerifiedPatch(before: string, after: string, change: VerifiedEditChange): boolean {
-  const beforeLines = splitEditLines(before);
-  const afterLines = splitEditLines(after);
+  const beforeLines = normalizeNewlines(before).split("\n");
+  const afterLines = normalizeNewlines(after).split("\n");
   let firstDifference = 0;
   while (
     firstDifference < beforeLines.length &&
@@ -135,15 +127,7 @@ function matchesVerifiedPatch(before: string, after: string, change: VerifiedEdi
   }
   if (firstDifference === beforeLines.length && firstDifference === afterLines.length) return false;
   if (change.firstChangedLine !== firstDifference + 1) return false;
-  for (const hunk of change.hunks) {
-    for (const line of hunk.oldLines) {
-      if (beforeLines[line.line - 1] !== line.text) return false;
-    }
-    for (const line of hunk.newLines) {
-      if (afterLines[line.line - 1] !== line.text) return false;
-    }
-  }
-  return true;
+  return matchesEditHunks(before, after, change.hunks);
 }
 
 export function verifyStackEdit(result: VerifiedTurn): StackEdit | null {
@@ -155,8 +139,7 @@ export function verifyStackEdit(result: VerifiedTurn): StackEdit | null {
   if (rawEdits.length === 0 || rawEdits.length > MAX_STACK_EDITS) return null;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path) return null;
-  const first = firstText(result);
-  if (first !== `Successfully replaced ${rawEdits.length} block(s) in ${rawPath}.`) return null;
+  if (!isSuccessfulEditText(firstTextBlock(result.contentBlocks), rawEdits.length, rawPath)) return null;
 
   const edits: Array<{ oldText: string; newText: string }> = [];
   for (const edit of rawEdits) {
@@ -170,15 +153,18 @@ export function verifyStackEdit(result: VerifiedTurn): StackEdit | null {
   if (!prior || !prior.complete) return null;
   if (prior.text.length > MAX_STACK_EDIT_CHARS) return null;
 
-  let after = prior.text;
+  const before = normalizeNewlines(prior.text);
+  let after = before;
   for (const edit of edits) {
-    const at = after.indexOf(edit.oldText);
+    const oldText = normalizeNewlines(edit.oldText);
+    const newText = normalizeNewlines(edit.newText);
+    const at = after.indexOf(oldText);
     if (at < 0) return null;
-    if (after.indexOf(edit.oldText, at + 1) !== -1) return null;
-    after = after.slice(0, at) + edit.newText + after.slice(at + edit.oldText.length);
+    if (after.indexOf(oldText, at + 1) !== -1) return null;
+    after = after.slice(0, at) + newText + after.slice(at + oldText.length);
     if (after.length > MAX_STACK_EDIT_CHARS) return null;
   }
-  if (after === prior.text) return null;
-  if (!matchesVerifiedPatch(prior.text, after, change)) return null;
-  return { path, rawPath, edits, change, before: prior.text, after };
+  if (after === before) return null;
+  if (!matchesVerifiedPatch(before, after, change)) return null;
+  return { path, rawPath, edits, change, before, after };
 }

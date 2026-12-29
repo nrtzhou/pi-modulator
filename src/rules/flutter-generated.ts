@@ -9,6 +9,7 @@ import {
   verifyEditChangeWithPrior,
   type VerifiedEditChange,
 } from "../edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText } from "../host-result.ts";
 import {
   firstLineOf,
   hasFlutterGeneratedHeader,
@@ -26,12 +27,6 @@ import {
 export const E21_RULE_ID = "E21";
 export const E21_UPSTREAM_ID = "flutter-generated";
 export const E21_PRIORITY = 65;
-
-function firstTextBlock(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
 
 function firstLineFromChange(change: VerifiedEditChange): string | null {
   for (const hunk of change.hunks) {
@@ -61,8 +56,7 @@ export function evaluateFlutterGenerated(result: VerifiedTurn): Candidate | null
   const rawPath = result.input.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path || !isFlutterGeneratedPath(path)) return null;
-  const first = firstTextBlock(result);
-  if (first !== `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`) return null;
+  if (!isSuccessfulEditText(firstTextBlock(result.contentBlocks), result.input.edits.length, rawPath)) return null;
   const prior = latestCompleteRead(result, path);
   const change = verifiedChange(result, prior ? prior.text : null);
   if (!change) return null;

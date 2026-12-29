@@ -2,6 +2,9 @@
 // and evidence-invalid cases executed through the product entry harness.
 // Expected outcomes are derived from docs/rules.md and the rule modules; actual
 // results are asserted by tests/t27-acceptance.test.mjs.
+// This file is a declarative fixture data table, not executable logic: the 79
+// entries are kept in one file so each rule's hit/silent/invalid cases stay
+// adjacent, which is why the 500-line source guideline is intentionally waived.
 
 export const CWD = "/workspace/project";
 

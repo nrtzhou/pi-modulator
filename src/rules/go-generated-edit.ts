@@ -4,6 +4,7 @@ import { isPlainObject } from "../json.ts";
 import { isHintWithinLimit } from "../limits.ts";
 import { normalizeSafeRelativePath } from "../path-safety.ts";
 import { replayEditFragments, verifyEditChangeWithPrior } from "../edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText } from "../host-result.ts";
 import {
   findVisibleAncestorFile,
   goEffectiveBody,
@@ -23,12 +24,6 @@ export const E22_RULE_ID = "E22";
 export const E22_UPSTREAM_ID = "go-generated-edit";
 export const E22_PRIORITY = 65;
 
-function firstTextBlock(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
-
 function buildHint(path: string, provenance: CodegenProvenance | null): string {
   const base = `${SOURCE_LABEL} 本次编辑了生成 Go 文件 ${path}（前后均有标准生成头，包声明后的有效代码改变）；下次生成可能覆盖，请核对输入与授权。`;
   if (!provenance) return base;
@@ -44,8 +39,7 @@ export function evaluateGoGeneratedEdit(result: VerifiedTurn): Candidate | null 
   const rawPath = result.input.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path || !path.endsWith(".go")) return null;
-  const first = firstTextBlock(result);
-  if (first !== `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`) return null;
+  if (!isSuccessfulEditText(firstTextBlock(result.contentBlocks), result.input.edits.length, rawPath)) return null;
   const prior = latestCompleteRead(result, path);
   if (!prior) return null;
   const module = findVisibleAncestorFile(result, path, "go.mod");

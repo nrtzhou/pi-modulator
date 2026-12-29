@@ -1,15 +1,14 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
 import { SOURCE_LABEL } from "../budget.ts";
-import { containsSensitiveText } from "../sensitive.ts";
 import { isHintWithinLimit } from "../limits.ts";
+import { safeDottedIdentifier } from "../js-identifiers.ts";
 import { reconstructEditedText } from "../mobile-edit-evidence.ts";
 import { isScopedStackPath } from "../stack-edit-evidence.ts";
 import { collectSeenFiles, findSeenFile, resolveRelativePath, type SeenFile } from "../esm-import-evidence.ts";
-import { scanJsSource } from "../js-source-scan.ts";
+import { findMatchingDelimiter, scanJsSource, skipSpaces } from "../js-source-scan.ts";
 import {
   collectJsCalls,
   extractJsFunctions,
-  findMatchingDelimiter,
   maskedJsCode,
   nearestFunction,
   ownFunctionCode,
@@ -127,12 +126,6 @@ interface EffectCount {
   target: string;
   count: number;
   firstLine: number;
-}
-
-function skipSpaces(code: string, index: number): number {
-  let cursor = index;
-  while (cursor < code.length && /\s/.test(code[cursor])) cursor += 1;
-  return cursor;
 }
 
 function splitTopLevelArgs(text: string): string[] {
@@ -327,6 +320,80 @@ function guardBefore(code: string, owner: JsFunctionRange | null, index: number)
   return hasDedupeGuard(code.slice(owner.bodyStart, index));
 }
 
+interface RetryCallEffect {
+  target: string;
+  key: string;
+  protectedSite: boolean;
+}
+
+function resolveCallHelper(
+  name: string,
+  owner: JsFunctionRange | null,
+  masked: string,
+  raw: string,
+  functions: JsFunctionRange[],
+  imports: ReadonlyMap<string, { importedName: string; specifier: string }>,
+  path: string,
+  seenFiles: readonly SeenFile[],
+): HelperResolution | null {
+  const localMatches = functions.filter((fn) => fn.name === name);
+  if (localMatches.length === 1 && localMatches[0] !== owner) {
+    return { range: localMatches[0], masked, raw, functions, sourceKey: path };
+  }
+  if (localMatches.length === 0) return resolveImportedHelper(name, imports, path, seenFiles);
+  return null;
+}
+
+function cachedHelperEffect(helper: HelperResolution, cache: Map<string, HelperEffect | null>): HelperEffect | null {
+  const cacheKey = `${helper.sourceKey}:${helper.range.bodyStart}:${helper.range.bodyEnd}`;
+  let effect = cache.get(cacheKey);
+  if (effect === undefined) {
+    effect = inspectHelper(helper);
+    cache.set(cacheKey, effect);
+  }
+  return effect;
+}
+
+function resolveRetryCallEffect(
+  call: JsCallMatch,
+  owner: JsFunctionRange | null,
+  masked: string,
+  raw: string,
+  functions: JsFunctionRange[],
+  imports: ReadonlyMap<string, { importedName: string; specifier: string }>,
+  path: string,
+  seenFiles: readonly SeenFile[],
+  helperCache: Map<string, HelperEffect | null>,
+): RetryCallEffect | null {
+  const freshLocals = owner
+    ? collectFreshLocals(masked, owner.bodyStart, owner.bodyEnd)
+    : collectFreshLocals(masked, 0, masked.length);
+  const direct = directSideEffect(call, freshLocals);
+  if (direct) {
+    return {
+      target: call.chain,
+      key: `direct:${call.chain}`,
+      protectedSite: IDEMPOTENCY_KEY.test(call.argsMasked) || guardBefore(masked, owner, call.start),
+    };
+  }
+  if (call.parts.length !== 1) return null;
+  const helper = resolveCallHelper(call.chain, owner, masked, raw, functions, imports, path, seenFiles);
+  if (!helper) return null;
+  const effect = cachedHelperEffect(helper, helperCache);
+  if (!effect) return null;
+  const args = splitTopLevelArgs(call.argsMasked);
+  const paramPassed = effect.idempotencyParamIndex >= 0 && isProvidedArg(args[effect.idempotencyParamIndex]);
+  return {
+    target: call.chain,
+    key: `helper:${call.chain}:${effect.keys.join(",")}`,
+    protectedSite:
+      IDEMPOTENCY_KEY.test(call.argsMasked) ||
+      guardBefore(masked, owner, call.start) ||
+      effect.guardBeforeFirst ||
+      paramPassed,
+  };
+}
+
 function collectRetryEffects(
   path: string,
   raw: string,
@@ -348,71 +415,23 @@ function collectRetryEffects(
       if (processedCalls.has(call.start)) continue;
       processedCalls.add(call.start);
       const owner = nearestFunction(functions, call.start) ?? nearestFunction(functions, scope.start);
+      const effect = resolveRetryCallEffect(call, owner, masked, raw, functions, imports, path, seenFiles, helperCache);
+      if (!effect || effect.protectedSite) continue;
       const ownerKey = owner?.name ?? "";
-      const freshLocals = owner
-        ? collectFreshLocals(masked, owner.bodyStart, owner.bodyEnd)
-        : collectFreshLocals(masked, 0, masked.length);
-      let target: string | null = null;
-      let key = "";
-      let protectedSite = false;
-
-      const direct = directSideEffect(call, freshLocals);
-      if (direct) {
-        target = call.chain;
-        key = `direct:${call.chain}`;
-        protectedSite = IDEMPOTENCY_KEY.test(call.argsMasked) || guardBefore(masked, owner, call.start);
-      } else if (call.parts.length === 1) {
-        let helper: HelperResolution | null = null;
-        const localMatches = functions.filter((fn) => fn.name === call.chain);
-        if (localMatches.length === 1 && localMatches[0] !== owner) {
-          helper = { range: localMatches[0], masked, raw, functions, sourceKey: path };
-        } else if (localMatches.length === 0) {
-          helper = resolveImportedHelper(call.chain, imports, path, seenFiles);
-        }
-        if (helper) {
-          const cacheKey = `${helper.sourceKey}:${helper.range.bodyStart}:${helper.range.bodyEnd}`;
-          let effect = helperCache.get(cacheKey);
-          if (effect === undefined) {
-            effect = inspectHelper(helper);
-            helperCache.set(cacheKey, effect);
-          }
-          if (effect) {
-            const args = splitTopLevelArgs(call.argsMasked);
-            const paramPassed =
-              effect.idempotencyParamIndex >= 0 && isProvidedArg(args[effect.idempotencyParamIndex]);
-            target = call.chain;
-            key = `helper:${call.chain}:${effect.keys.join(",")}`;
-            protectedSite =
-              IDEMPOTENCY_KEY.test(call.argsMasked) ||
-              guardBefore(masked, owner, call.start) ||
-              effect.guardBeforeFirst ||
-              paramPassed;
-          }
-        }
-      }
-
-      if (!target || protectedSite) continue;
       const byKey = result.get(ownerKey) ?? new Map<string, EffectCount>();
-      const existing = byKey.get(key);
+      const existing = byKey.get(effect.key);
       if (existing) existing.count += 1;
-      else byKey.set(key, { target, count: 1, firstLine: call.line });
+      else byKey.set(effect.key, { target: effect.target, count: 1, firstLine: call.line });
       result.set(ownerKey, byKey);
     }
   }
   return result;
 }
 
-function safeIdentifier(value: string): string | null {
-  if (value.length === 0 || value.length > 64) return null;
-  if (!/^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*$/.test(value)) return null;
-  if (containsSensitiveText(value)) return null;
-  return value;
-}
-
 function buildHint(path: string, functionName: string, target: string): string | null {
-  const safeTarget = safeIdentifier(target);
+  const safeTarget = safeDottedIdentifier(target);
   if (!safeTarget) return null;
-  const safeFunction = safeIdentifier(functionName);
+  const safeFunction = safeDottedIdentifier(functionName);
   const tail = `的写入/副作用调用；重试可能重复执行，请核对幂等或去重。`;
   if (safeFunction) {
     const withFunction = `${SOURCE_LABEL} 本次编辑在 ${path} 的 ${safeFunction} 函数新增重试路径，含对 ${safeTarget} ${tail}`;

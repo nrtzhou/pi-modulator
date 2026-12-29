@@ -3,6 +3,7 @@ import { isPlainObject } from "../json.ts";
 import { isHintWithinLimit } from "../limits.ts";
 import { normalizeSafeRelativePath } from "../path-safety.ts";
 import { SOURCE_LABEL } from "../budget.ts";
+import { firstTextBlock, isSuccessfulWriteText } from "../host-result.ts";
 import { analyzeUnclosedStructure, type UnclosedStructure } from "../write-syntax.ts";
 
 // Upstream ID: universal / recover-truncated-write (independent implementation).
@@ -17,12 +18,6 @@ const DELIMITER_LABEL: Record<string, string> = {
   "(": "圆括号",
   "[": "方括号",
 };
-
-function firstTextBlock(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
 
 function hasExistingTruncationDiagnostic(result: VerifiedTurn): boolean {
   return result.contentBlocks.slice(1).some(
@@ -44,8 +39,7 @@ export function evaluateRecoverTruncatedWrite(result: VerifiedTurn): Candidate |
   const rawPath = result.input.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path) return null;
-  const first = firstTextBlock(result);
-  if (first !== `Successfully wrote to ${rawPath}`) return null;
+  if (!isSuccessfulWriteText(firstTextBlock(result.contentBlocks), rawPath)) return null;
   if (hasExistingTruncationDiagnostic(result)) return null;
 
   const structure = analyzeUnclosedStructure(path, result.input.content);

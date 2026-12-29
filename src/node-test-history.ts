@@ -5,6 +5,7 @@ import { parseDirectNodeTestCommand } from "./node-test-command.ts";
 import { parseNodeTestReport, type NodeTestReport } from "./node-test-cases.ts";
 import { normalizeCwd, normalizeSafeRelativePath } from "./path-safety.ts";
 import { containsSensitiveText } from "./sensitive.ts";
+import { firstTextBlock } from "./host-result.ts";
 import { hasUnsafeTextMarkers } from "./tools.ts";
 import type { VerifiedTurn } from "./types.ts";
 
@@ -91,9 +92,8 @@ export function declaredTestPaths(report: NodeTestReport): string[] {
 }
 
 function projectedBashOutput(projected: ProjectedRecord, record: VerifiedRecord): string | null {
-  const first = projected.resultContent[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  const text = first.text;
+  const text = firstTextBlock(projected.resultContent);
+  if (text === null) return null;
   if (hasUnsafeTextMarkers(text) || containsSensitiveText(text)) return null;
   if (record.exitCode === null || record.exitCode === undefined) return null;
   if (record.exitCode === 0) return text === "(no output)" ? "" : text;
