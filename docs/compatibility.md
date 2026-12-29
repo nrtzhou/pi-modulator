@@ -5,10 +5,10 @@
 - **验收基线**：Pi `1.12.0`、Node `v26.15.0`、Linux。
 - **隔离方式**：每次运行使用临时 `HOME`、`PI_CODING_AGENT_DIR`、`PI_CODING_AGENT_SESSION_DIR`(`--session-dir`)、`TMPDIR` 与 `PI_LENS_HOME`；设置 `PI_OFFLINE=1`、`npm_config_offline=true`。不读取或修改 `~/.pi/agent/settings.json` 与用户会话。
 - **实际插件版本**：`pi-lens 4.9.0`、`pi-cache-optimizer 2.10.14`、`billion-context 0.1.219`、`pi-subagents 0.91.0`、`@dietrichgebert/ponytail 5.4.0`、`pi-browser-use-lite 0.19.0`。完整组合测试在隔离设置中通过只读绝对路径引用这 6 个已安装包，并复制当前 `~/.pi/agent/extensions/` 中存在的环境扩展（Herdr/Orca/Omarchy、`subagent/config.json`）到隔离配置；不修改全局配置。
-- **自动检查结果（合并最新 `integration/pi-modulator` 后）**：
-  - `node --test --test-concurrency=1 tests/t26-*.test.mjs` → **12 pass / 0 fail / 0 skip**（约 107 秒）。
+- **自动检查结果（最终集成 `integration/pi-modulator` `af2bb98` 后）**：
+  - `node --test --test-concurrency=1 tests/t26-*.test.mjs` → **12 pass / 0 fail / 0 skip**（耗时随机器负载波动）。
   - `npm run typecheck` → 通过（退出码 0）。
-  - `npm test` → **392 pass / 0 fail / 2 skip**（约 620 秒）。跳过项为仓库既有真实工具用例：F04（未找到 mypy 可执行文件）与 F07（离线 pnpm 未复现 `ERR_PNPM_ADDING_TO_ROOT`），不属于 T26 检查。
+  - `npm test` → **498 pass / 0 fail / 2 skip**（总计 500 项，约 1098 秒）。跳过项为仓库既有真实工具用例：F04（未找到 mypy 可执行文件）与 F07（离线 pnpm 未复现 `ERR_PNPM_ADDING_TO_ROOT`），不属于 T26 检查。
   - `git diff --check` → 通过。
 
 ## 复现方式
