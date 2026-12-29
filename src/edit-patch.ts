@@ -1,0 +1,255 @@
+import { isPlainObject } from "./json.ts";
+
+// Cross-check successful `edit` calls: the model request parameters and both
+// host-rendered diffs must describe the same changed lines at continuous
+// positions. Unrecognized formats or mismatches stay silent.
+
+export interface PatchLine {
+  line: number;
+  text: string;
+}
+
+export interface EditSideLine {
+  line: number;
+  text: string;
+  changed: boolean;
+}
+
+export interface EditHunk {
+  oldLines: EditSideLine[];
+  newLines: EditSideLine[];
+}
+
+export interface VerifiedEditChange {
+  added: PatchLine[];
+  removed: PatchLine[];
+  firstChangedLine: number;
+  hunks: EditHunk[];
+}
+
+interface ParsedPatch {
+  added: PatchLine[];
+  removed: PatchLine[];
+  firstChangedLine: number;
+  hunks: EditHunk[];
+}
+
+interface EditFragment {
+  oldLines: string[];
+  newLines: string[];
+}
+
+const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/;
+const DIFF_LINE = /^([ +\-]) *(\d+) (.*)$/;
+
+function splitFragmentLines(text: string): string[] {
+  const lines = text.split("\n").map((line) => (line.endsWith("\r") ? line.slice(0, -1) : line));
+  if (lines.length > 0 && lines[lines.length - 1] === "" && text.endsWith("\n")) lines.pop();
+  if (text === "") return [];
+  return lines;
+}
+
+function parseHunkHeader(line: string): { oldStart: number; oldCount: number; newStart: number; newCount: number } | null {
+  const match = HUNK_HEADER.exec(line);
+  if (!match) return null;
+  const oldStart = Number(match[1]);
+  const oldCount = match[2] === undefined ? 1 : Number(match[2]);
+  const newStart = Number(match[3]);
+  const newCount = match[4] === undefined ? 1 : Number(match[4]);
+  if (![oldStart, oldCount, newStart, newCount].every((value) => Number.isInteger(value) && value >= 0)) return null;
+  if (oldStart < 1 || (newCount > 0 && newStart < 1)) return null;
+  return { oldStart, oldCount, newStart, newCount };
+}
+
+function consumeNoNewline(lines: string[], index: number): number {
+  let cursor = index;
+  while (cursor < lines.length && lines[cursor].startsWith("\\ ")) cursor += 1;
+  return cursor;
+}
+
+function parsePatch(patch: string, rawPath: string): ParsedPatch | null {
+  const lines = patch.split("\n");
+  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+  if (lines.length < 3) return null;
+  if (lines[0] !== `--- ${rawPath}` || lines[1] !== `+++ ${rawPath}`) return null;
+  const added: PatchLine[] = [];
+  const removed: PatchLine[] = [];
+  const hunks: EditHunk[] = [];
+  let index = 2;
+  let delta = 0;
+  while (index < lines.length) {
+    const header = parseHunkHeader(lines[index]);
+    if (!header) return null;
+    if (header.newStart !== header.oldStart + delta) return null;
+    index += 1;
+    const oldLines: EditSideLine[] = [];
+    const newLines: EditSideLine[] = [];
+    let oldConsumed = 0;
+    let newConsumed = 0;
+    let oldLine = header.oldStart;
+    let newLine = header.newStart;
+    while (true) {
+      if (index < lines.length && lines[index].startsWith("\\ ")) {
+        index += 1;
+        continue;
+      }
+      if (oldConsumed >= header.oldCount && newConsumed >= header.newCount) break;
+      if (index >= lines.length) return null;
+      const current = lines[index];
+      if (current.length === 0) return null;
+      const prefix = current[0];
+      const text = current.slice(1).replace(/\r$/, "");
+      if (prefix === " ") {
+        if (oldConsumed >= header.oldCount || newConsumed >= header.newCount) return null;
+        oldLines.push({ line: oldLine, text, changed: false });
+        newLines.push({ line: newLine, text, changed: false });
+        oldLine += 1;
+        newLine += 1;
+        oldConsumed += 1;
+        newConsumed += 1;
+      } else if (prefix === "-") {
+        if (oldConsumed >= header.oldCount) return null;
+        oldLines.push({ line: oldLine, text, changed: true });
+        removed.push({ line: oldLine, text });
+        oldLine += 1;
+        oldConsumed += 1;
+      } else if (prefix === "+") {
+        if (newConsumed >= header.newCount) return null;
+        newLines.push({ line: newLine, text, changed: true });
+        added.push({ line: newLine, text });
+        newLine += 1;
+        newConsumed += 1;
+      } else {
+        return null;
+      }
+      index += 1;
+    }
+    index = consumeNoNewline(lines, index);
+    if (oldConsumed !== header.oldCount || newConsumed !== header.newCount) return null;
+    hunks.push({ oldLines, newLines });
+    delta += header.newCount - header.oldCount;
+  }
+  if (hunks.length === 0 || (added.length === 0 && removed.length === 0)) return null;
+  const firstChangedLine = Math.min(...added.map((item) => item.line), ...removed.map((item) => item.line));
+  return { added, removed, firstChangedLine, hunks };
+}
+
+function parseLineDiff(diff: string): { added: PatchLine[]; removed: PatchLine[] } | null {
+  const added: PatchLine[] = [];
+  const removed: PatchLine[] = [];
+  const lines = diff.split("\n");
+  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+  if (lines.length === 0) return null;
+  for (const line of lines) {
+    if (/^\s*\.\.\.$/.test(line)) continue;
+    const match = DIFF_LINE.exec(line);
+    if (!match) return null;
+    const sign = match[1];
+    const number = Number(match[2]);
+    const text = match[3].replace(/\r$/, "");
+    if (!Number.isInteger(number) || number < 1) return null;
+    if (sign === "+") added.push({ line: number, text });
+    else if (sign === "-") removed.push({ line: number, text });
+  }
+  return { added, removed };
+}
+
+function sameLines(left: PatchLine[], right: PatchLine[]): boolean {
+  if (left.length !== right.length) return false;
+  return left.every((item, index) => item.line === right[index].line && item.text === right[index].text);
+}
+
+function validateFragments(input: unknown): { rawPath: string; fragments: EditFragment[] } | null {
+  if (!isPlainObject(input) || typeof input.path !== "string") return null;
+  if (!Array.isArray(input.edits) || input.edits.length === 0) return null;
+  const fragments: EditFragment[] = [];
+  for (const edit of input.edits) {
+    if (!isPlainObject(edit) || typeof edit.oldText !== "string" || typeof edit.newText !== "string") return null;
+    if (edit.oldText.length === 0 || edit.oldText === edit.newText) return null;
+    fragments.push({ oldLines: splitFragmentLines(edit.oldText), newLines: splitFragmentLines(edit.newText) });
+  }
+  return { rawPath: input.path, fragments };
+}
+
+function consumeMultiset(counts: Map<string, number>, text: string): boolean {
+  const available = counts.get(text) ?? 0;
+  if (available <= 0) return false;
+  counts.set(text, available - 1);
+  return true;
+}
+
+function lineCounts(lines: string[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const line of lines) counts.set(line, (counts.get(line) ?? 0) + 1);
+  return counts;
+}
+
+function isSubsequence(needle: string[], haystack: string[]): boolean {
+  let cursor = 0;
+  for (const item of haystack) {
+    if (cursor < needle.length && item === needle[cursor]) cursor += 1;
+  }
+  return cursor === needle.length;
+}
+
+function netDeltaCounts(source: string[], baseline: string[]): Map<string, number> {
+  const counts = lineCounts(source);
+  for (const [text, count] of lineCounts(baseline)) {
+    const remaining = (counts.get(text) ?? 0) - count;
+    if (remaining > 0) counts.set(text, remaining);
+    else counts.delete(text);
+  }
+  return counts;
+}
+
+function coversDelta(hostLines: PatchLine[], delta: Map<string, number>): boolean {
+  const counts = lineCounts(hostLines.map((item) => item.text));
+  for (const [text, count] of delta) {
+    if ((counts.get(text) ?? 0) < count) return false;
+  }
+  return true;
+}
+
+function fragmentsMatchChanges(change: ParsedPatch, fragments: EditFragment[]): boolean {
+  const oldPool = fragments.flatMap((fragment) => fragment.oldLines);
+  const newPool = fragments.flatMap((fragment) => fragment.newLines);
+  const newCounts = lineCounts(newPool);
+  for (const item of change.added) {
+    if (!consumeMultiset(newCounts, item.text)) return false;
+  }
+  const oldCounts = lineCounts(oldPool);
+  for (const item of change.removed) {
+    if (!consumeMultiset(oldCounts, item.text)) return false;
+  }
+  if (fragments.length === 1) {
+    if (!isSubsequence(change.added.map((item) => item.text), newPool)) return false;
+    if (!isSubsequence(change.removed.map((item) => item.text), oldPool)) return false;
+    const netAdded = netDeltaCounts(newPool, oldPool);
+    const netRemoved = netDeltaCounts(oldPool, newPool);
+    if (!coversDelta(change.added, netAdded)) return false;
+    if (!coversDelta(change.removed, netRemoved)) return false;
+  }
+  return true;
+}
+
+export function verifyEditChange(input: unknown, details: unknown): VerifiedEditChange | null {
+  const validated = validateFragments(input);
+  if (!validated) return null;
+  if (!isPlainObject(details)) return null;
+  if (typeof details.patch !== "string" || typeof details.diff !== "string") return null;
+  if (typeof details.firstChangedLine !== "number" || !Number.isInteger(details.firstChangedLine)) return null;
+  if (details.firstChangedLine < 1) return null;
+  const patch = parsePatch(details.patch, validated.rawPath);
+  if (!patch) return null;
+  const diff = parseLineDiff(details.diff);
+  if (!diff) return null;
+  if (!sameLines(patch.added, diff.added) || !sameLines(patch.removed, diff.removed)) return null;
+  if (patch.firstChangedLine !== details.firstChangedLine) return null;
+  if (!fragmentsMatchChanges(patch, validated.fragments)) return null;
+  return {
+    added: patch.added,
+    removed: patch.removed,
+    firstChangedLine: patch.firstChangedLine,
+    hunks: patch.hunks,
+  };
+}
