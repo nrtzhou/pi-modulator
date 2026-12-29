@@ -1,15 +1,44 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
+import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
+import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
+import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
+import { evaluateElixirTestPath } from "./elixir-test-path.ts";
+import { evaluateExpoDependencyMismatch } from "./expo-dependency-mismatch.ts";
+import { evaluateFlutterAsyncContext } from "./flutter-async-context.ts";
+import { evaluateGitPushRejected } from "./git-push-rejected.ts";
+import { evaluateGoModuleDrift } from "./go-module-drift.ts";
+import { evaluateNextClientHook } from "./next-client-hook.ts";
+import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
+import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
+import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
+import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
+import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
+import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
+import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
 import { evaluateTimeoutLivenessTriage } from "./timeout-liveness-triage.ts";
 
 export function evaluateRules(result: VerifiedTurn): Candidate[] {
-  const candidates: Candidate[] = [];
-  const pytestCandidate = evaluatePytestEmptySelection(result);
-  if (pytestCandidate) candidates.push(pytestCandidate);
-  const compactCandidate = evaluateShellOutputCompact(result);
-  if (compactCandidate) candidates.push(compactCandidate);
-  const timeoutCandidate = evaluateTimeoutLivenessTriage(result);
-  if (timeoutCandidate) candidates.push(timeoutCandidate);
-  return candidates;
+  return [
+    evaluatePytestEmptySelection(result),
+    evaluateGoModuleDrift(result),
+    evaluateRustLockDrift(result),
+    evaluateElixirLockMismatch(result),
+    evaluateElixirTestPath(result),
+    evaluatePrismaShadowDatabase(result),
+    evaluatePrismaFailedMigration(result),
+    evaluateDjangoMigrationConflict(result),
+    evaluateRailsPendingMigration(result),
+    evaluateRailsIrreversible(result),
+    evaluateNextClientHook(result),
+    evaluateExpoDependencyMismatch(result),
+    evaluateFlutterAsyncContext(result),
+    evaluateComposeStoppedService(result),
+    evaluateTerraformStalePlan(result),
+    evaluateTerraformStateLock(result),
+    evaluateGitPushRejected(result),
+    evaluateShellOutputCompact(result),
+    evaluateTimeoutLivenessTriage(result),
+  ].filter((candidate): candidate is Candidate => candidate !== null);
 }

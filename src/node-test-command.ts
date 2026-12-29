@@ -1,6 +1,5 @@
-import { safeExecutablePath, tokenizeSimpleCommand } from "./pytest-command.ts";
+import { parseSimpleCommand, safeExecutablePath } from "./shell-command.ts";
 
-const MAX_COMMAND_LENGTH = 4096;
 const NODE_TEST_FILE = /^(?:\.\/)?[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*)*\.[cm]?[jt]sx?$/i;
 
 function isNodeBinary(token: string): boolean {
@@ -17,10 +16,7 @@ export interface DirectNodeTestInvocation {
 // Only a single direct `node --test` invocation with optional simple relative test files
 // is accepted; flags, pipes, compound commands and dynamic arguments stay silent.
 export function parseDirectNodeTestCommand(command: unknown): DirectNodeTestInvocation | null {
-  if (typeof command !== "string") return null;
-  const trimmed = command.trim();
-  if (!trimmed || trimmed.length > MAX_COMMAND_LENGTH || /[\r\n]/.test(trimmed)) return null;
-  const tokens = tokenizeSimpleCommand(trimmed);
+  const tokens = parseSimpleCommand(command);
   if (!tokens) return null;
   if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[0])) return null;
   if (tokens.some((token) => ["-h", "--help", "--version", "-v", "-V"].includes(token))) return null;
