@@ -6,6 +6,8 @@ import { evaluateComposeState } from "./compose-state.ts";
 import { evaluateConvexArguments } from "./convex-arguments.ts";
 import { evaluateDiffHygiene } from "./diff-hygiene.ts";
 import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
+import { evaluateDjangoRemoval } from "./django-removal.ts";
+import { evaluateDjangoSchema } from "./django-schema.ts";
 import { evaluateEditMismatch } from "./edit-mismatch.ts";
 import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
 import { evaluateElixirTestPath } from "./elixir-test-path.ts";
@@ -40,6 +42,8 @@ import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
 import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
+import { evaluateRailsRemoval } from "./rails-removal.ts";
+import { evaluateRailsSnapshotEdit } from "./rails-snapshot-edit.ts";
 import { evaluateReactAsyncEffect } from "./react-async-effect.ts";
 import { evaluateReactHookOrder } from "./react-hook-order.ts";
 import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
@@ -124,5 +128,9 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateConvexArguments(result),
     evaluateValdiReactHook(result),
     evaluateTailwindConfigRemoved(result),
+    evaluateDjangoSchema(result),
+    evaluateDjangoRemoval(result),
+    evaluateRailsRemoval(result),
+    evaluateRailsSnapshotEdit(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
