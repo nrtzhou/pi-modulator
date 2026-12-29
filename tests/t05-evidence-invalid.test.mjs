@@ -5,10 +5,13 @@ import {
   contextEditEntries,
   createProject,
   finalAssistantText,
+  hintBlocks,
+  normalizedOriginalEvents,
+  normalizedProviderRequests,
   runBaselineAndLoaded,
   runPi,
 } from "./harness.mjs";
-import { installStubTools, stubEnv } from "./t05-helpers.mjs";
+import { installStubTools, stubEnv, T05_HINTS } from "./t05-helpers.mjs";
 
 const QUESTION = "WAIT_CONFIRMATION?";
 const SENTINEL = "SENTINEL_SHOULD_NOT_BE_REQUESTED";
@@ -153,6 +156,82 @@ test("T05 rules: timed-out executions are rejected for all five IDs", () => {
       assert.equal(result.structuredContent, undefined);
       assert.match(result.content?.[0]?.text ?? "", /Command timed out after 1 seconds/);
     }
+  } finally {
+    project.cleanup();
+  }
+});
+
+test("T05 rules: fourth distinct fact in one user request is dropped without queueing", () => {
+  assertPiBaseline();
+  const project = createProject();
+  try {
+    installStubTools(project, ["mypy"]);
+    const entry = {
+      output: "src/loader.py:8: error: Library stubs not installed for \"yaml\"  [import-untyped]\n",
+      exitCode: 1,
+    };
+    const env = stubEnv({
+      "mypy a": entry,
+      "mypy b": entry,
+      "mypy c": entry,
+      "mypy d": entry,
+    });
+    const commands = ["mypy a", "mypy b", "mypy c", "mypy d"];
+    const responses = [
+      ...commands.map((command) => ({ kind: "toolCalls", calls: [{ name: "bash", args: { command } }] })),
+      { kind: "text", text: QUESTION },
+      { kind: "text", text: SENTINEL },
+    ];
+    const { baseline, loaded } = runBaselineAndLoaded(project, { responses, env });
+    assert.equal(baseline.status, 0, baseline.stderr);
+    assert.equal(loaded.status, 0, loaded.stderr);
+    assert.equal(baseline.providerRequests.length, 5);
+    assert.equal(loaded.providerRequests.length, 5);
+    assert.equal(finalAssistantText(baseline), QUESTION);
+    assert.equal(finalAssistantText(loaded), QUESTION);
+    assert.equal(contextEditEntries(baseline).length, 0);
+    const edits = contextEditEntries(loaded);
+    assert.equal(edits.length, 3);
+    for (const edit of edits) assert.deepEqual(edit.replacement.content.at(-1), { type: "text", text: T05_HINTS.F04 });
+    const finalMessages = loaded.providerRequests[4].messages.filter((message) => message.role === "toolResult");
+    assert.equal(finalMessages.length, 4);
+    assert.deepEqual(finalMessages.map((message) => hintBlocks(message.content).length), [1, 1, 1, 0]);
+    assert.deepEqual(normalizedProviderRequests(loaded, true), normalizedProviderRequests(baseline, true));
+    assert.deepEqual(normalizedOriginalEvents(loaded), normalizedOriginalEvents(baseline));
+  } finally {
+    project.cleanup();
+  }
+});
+
+test("T05 rules: serialized draft over 16 KiB is dropped silently", () => {
+  assertPiBaseline();
+  const project = createProject();
+  try {
+    installStubTools(project, ["mypy"]);
+    const env = stubEnv({
+      "mypy src": {
+        output: "src/loader.py:8: error: Library stubs not installed for \"yaml\"  [import-untyped]\n",
+        exitCode: 1,
+        padCount: 20000,
+      },
+    });
+    const responses = [
+      { kind: "toolCalls", calls: [{ name: "bash", args: { command: "mypy src" } }] },
+      { kind: "text", text: QUESTION },
+      { kind: "text", text: SENTINEL },
+    ];
+    const { baseline, loaded } = runBaselineAndLoaded(project, { responses, env });
+    assert.equal(baseline.status, 0, baseline.stderr);
+    assert.equal(loaded.status, 0, loaded.stderr);
+    assert.equal(contextEditEntries(baseline).length, 0);
+    assert.equal(contextEditEntries(loaded).length, 0);
+    assert.equal(finalAssistantText(loaded), QUESTION);
+    assert.equal(loaded.providerRequests.length, 2);
+    const probeResult = loaded.probeRecords.find(
+      (record) => record.kind === "tool_result" && record.toolName === "bash",
+    );
+    assert.notEqual(probeResult.details?.truncation?.truncated, true);
+    assert.ok(Buffer.byteLength(JSON.stringify(probeResult.structuredContent?.output ?? ""), "utf8") > 16 * 1024);
   } finally {
     project.cleanup();
   }
