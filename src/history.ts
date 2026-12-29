@@ -8,6 +8,12 @@ export interface HistoryContextKey {
   modelKey: string;
 }
 
+export interface VerifiedChangeRange {
+  path: string;
+  startLine: number;
+  endLine: number;
+}
+
 export interface VerifiedRecord {
   entryId: string;
   toolCallId: string;
@@ -16,6 +22,7 @@ export interface VerifiedRecord {
   exitCode: number | null;
   facts: string[];
   targetPath?: string;
+  changeRanges?: VerifiedChangeRange[];
 }
 
 export interface HistoryState {

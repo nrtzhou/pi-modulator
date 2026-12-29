@@ -14,9 +14,11 @@ import { evaluateGitPushRejected } from "./git-push-rejected.ts";
 import { evaluateGitStageReview } from "./git-stage-review.ts";
 import { evaluateGitUnmerged } from "./git-unmerged.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
+import { evaluateGreenCheckpoint } from "./green-checkpoint.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
 import { evaluateNextClientHook } from "./next-client-hook.ts";
+import { evaluateOchiaiFailingTestTriage } from "./ochiai-failing-test-triage.ts";
 import { evaluatePnpmFrozenInstall } from "./pnpm-frozen-install.ts";
 import { evaluatePnpmWorkspaceRoot } from "./pnpm-workspace-root.ts";
 import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
@@ -63,6 +65,8 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateTimeoutLivenessTriage(result),
     evaluateMissingPath(result),
     evaluateEditMismatch(result),
+    evaluateGreenCheckpoint(result),
+    evaluateOchiaiFailingTestTriage(result),
     evaluateZeroHitSearchFallback(result),
     evaluateEsmLinkerFacts(result),
     evaluateTsNodeEsmImportExtension(result),
