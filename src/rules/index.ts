@@ -23,6 +23,8 @@ import { evaluateGitStageReview } from "./git-stage-review.ts";
 import { evaluateGitUnmerged } from "./git-unmerged.ts";
 import { evaluateGoGeneratedEdit } from "./go-generated-edit.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
+import { evaluateGrayAsyncToctouGuard } from "./gray-async-toctou-guard.ts";
+import { evaluateHoareSharedGuard } from "./hoare-shared-guard.ts";
 import { evaluateGreenCheckpoint } from "./green-checkpoint.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
@@ -126,5 +128,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateDjangoRemoval(result),
     evaluateRailsRemoval(result),
     evaluateRailsSnapshotEdit(result),
+    evaluateHoareSharedGuard(result),
+    evaluateGrayAsyncToctouGuard(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
