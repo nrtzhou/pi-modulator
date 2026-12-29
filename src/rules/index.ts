@@ -1,5 +1,6 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
 import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
+import { evaluateDiffHygiene } from "./diff-hygiene.ts";
 import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
 import { evaluateEditMismatch } from "./edit-mismatch.ts";
 import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
@@ -7,7 +8,11 @@ import { evaluateElixirTestPath } from "./elixir-test-path.ts";
 import { evaluateEsmLinkerFacts } from "./esm-linker-facts.ts";
 import { evaluateExpoDependencyMismatch } from "./expo-dependency-mismatch.ts";
 import { evaluateFlutterAsyncContext } from "./flutter-async-context.ts";
+import { evaluateGitCleanPreview } from "./git-clean-preview.ts";
+import { evaluateGitMixedIndex } from "./git-mixed-index.ts";
 import { evaluateGitPushRejected } from "./git-push-rejected.ts";
+import { evaluateGitStageReview } from "./git-stage-review.ts";
+import { evaluateGitUnmerged } from "./git-unmerged.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
 import { evaluateMissingPath } from "./missing-path.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
@@ -19,6 +24,7 @@ import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
 import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
+import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
@@ -60,5 +66,11 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateZeroHitSearchFallback(result),
     evaluateEsmLinkerFacts(result),
     evaluateTsNodeEsmImportExtension(result),
+    evaluateGitUnmerged(result),
+    evaluateGitMixedIndex(result),
+    evaluateGitStageReview(result),
+    evaluateGitCleanPreview(result),
+    evaluateDiffHygiene(result),
+    evaluateRecoverTruncatedWrite(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
