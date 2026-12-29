@@ -1,5 +1,6 @@
 import { SOURCE_LABEL } from "../budget.ts";
 import { parseDirectCommand } from "../direct-command.ts";
+import { normalizeDiagnosticText } from "../diagnostic-text.ts";
 import { isPlainObject } from "../json.ts";
 import { parsePnpmInvocation } from "../pnpm-command.ts";
 import type { Candidate, VerifiedTurn } from "../types.ts";
@@ -8,7 +9,6 @@ import type { Candidate, VerifiedTurn } from "../types.ts";
 export const F07_HINT =
   `${SOURCE_LABEL} pnpm 拒绝在工作区根添加依赖（ERR_PNPM_ADDING_TO_ROOT）：请定位实际使用该依赖的工作区成员包并按需区分运行时与开发依赖；不建议强制在根添加。`;
 
-const ANSI_ESCAPE = /\u001b\[[0-?]*[ -/]*[@-~]/g;
 const ADDING_TO_ROOT_ERROR = /^[ \t]*(?:Error:[ \t]*)?ERR_PNPM_ADDING_TO_ROOT\b/;
 const CONTRADICTING_ADD_OPTIONS = new Set([
   "-w",
@@ -18,7 +18,8 @@ const CONTRADICTING_ADD_OPTIONS = new Set([
 ]);
 
 function hasAddingToRootDiagnostic(output: string): boolean {
-  const cleaned = output.replace(ANSI_ESCAPE, "").replace(/\r\n?/g, "\n");
+  const cleaned = normalizeDiagnosticText(output);
+  if (cleaned === null) return false;
   return cleaned.split("\n").some((line) => ADDING_TO_ROOT_ERROR.test(line));
 }
 

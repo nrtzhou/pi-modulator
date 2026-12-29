@@ -1,5 +1,6 @@
 import { SOURCE_LABEL } from "../budget.ts";
 import { isToolExecutable, parseDirectCommand } from "../direct-command.ts";
+import { normalizeDiagnosticText } from "../diagnostic-text.ts";
 import { isPlainObject } from "../json.ts";
 import type { Candidate, VerifiedTurn } from "../types.ts";
 
@@ -7,12 +8,12 @@ import type { Candidate, VerifiedTurn } from "../types.ts";
 export const F06_HINT =
   `${SOURCE_LABEL} uv 报 uv.lock 已过期，且诊断中的 --check/--locked 与本次调用选项一致；这不等于环境安装失败，也不决定应刷新锁还是复现旧环境，请按项目约束保留该检查。`;
 
-const ANSI_ESCAPE = /\u001b\[[0-?]*[ -/]*[@-~]/g;
 const STALE_LOCK_DIAGNOSTIC =
   /^[ \t]*(?:error:[ \t]*)?The lockfile at `(?:[^`\r\n]+\/)?uv\.lock` needs to be updated, but `(--check|--locked)` was provided\.[ \t]*$/;
 
 function staleLockFlag(output: string): "--check" | "--locked" | null {
-  const cleaned = output.replace(ANSI_ESCAPE, "").replace(/\r\n?/g, "\n");
+  const cleaned = normalizeDiagnosticText(output);
+  if (cleaned === null) return null;
   let found: "--check" | "--locked" | null = null;
   for (const line of cleaned.split("\n")) {
     const match = STALE_LOCK_DIAGNOSTIC.exec(line);

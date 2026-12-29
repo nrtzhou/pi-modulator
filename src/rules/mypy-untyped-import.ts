@@ -1,5 +1,6 @@
 import { SOURCE_LABEL } from "../budget.ts";
 import { findPythonToolArgs, parseDirectCommand } from "../direct-command.ts";
+import { normalizeDiagnosticText } from "../diagnostic-text.ts";
 import { isPlainObject } from "../json.ts";
 import type { Candidate, VerifiedTurn } from "../types.ts";
 
@@ -7,13 +8,13 @@ import type { Candidate, VerifiedTurn } from "../types.ts";
 export const F04_HINT =
   `${SOURCE_LABEL} mypy 报告 import-untyped：模块缺少类型信息、存根或 py.typed 标记（非模块不存在）；请核对解释器与依赖类型支持，再决定添加存根或限定忽略。`;
 
-const ANSI_ESCAPE = /\u001b\[[0-?]*[ -/]*[@-~]/g;
 const IMPORT_UNTYPED_MESSAGE =
   /\b(?:Library stubs not installed for|missing library stubs or py\.typed marker|found module but no type hints or library stubs|no type hints or library stubs)\b/;
 const MISSING_MODULE_MESSAGE = /\b(?:Cannot find implementation or library stub for module named|No module named|module is not installed)\b/i;
 
 function hasUntypedImportDiagnostic(output: string): boolean {
-  const cleaned = output.replace(ANSI_ESCAPE, "").replace(/\r\n?/g, "\n");
+  const cleaned = normalizeDiagnosticText(output);
+  if (cleaned === null) return false;
   for (const line of cleaned.split("\n")) {
     if (!line.includes("[import-untyped]")) continue;
     if (line.includes("[import-not-found]")) continue;

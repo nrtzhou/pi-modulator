@@ -1,5 +1,6 @@
 import { SOURCE_LABEL } from "../budget.ts";
 import { findPythonToolArgs, parseDirectCommand } from "../direct-command.ts";
+import { normalizeDiagnosticText } from "../diagnostic-text.ts";
 import { isPlainObject } from "../json.ts";
 import type { Candidate, VerifiedTurn } from "../types.ts";
 
@@ -7,7 +8,6 @@ import type { Candidate, VerifiedTurn } from "../types.ts";
 export const F05_HINT =
   `${SOURCE_LABEL} ruff 检查退出 1，同条 F401 指向包初始化模块 __init__.py：该未使用导入可能承担公开导出；请核对调用方及 __all__ 或显式重导出约定，不要直接删除或自动修复。`;
 
-const ANSI_ESCAPE = /\u001b\[[0-?]*[ -/]*[@-~]/g;
 const INIT_LOCATION = /^(?:[A-Za-z]:)?(?:[^\r\n:]*[/\\])?__init__\.py:\d+:\d+$/;
 const CONCISE_INIT_F401 =
   /^(?:[A-Za-z]:)?(?:[^\r\n:]*[/\\])?__init__\.py:\d+:\d+:[ \t]*F401(?:\s*\[\*\])?[^\r\n]*\bimported but unused\b/;
@@ -31,7 +31,8 @@ function isNonCheckingArgument(argument: string): boolean {
 }
 
 function hasPackageExportDiagnostic(output: string): boolean {
-  const cleaned = output.replace(ANSI_ESCAPE, "").replace(/\r\n?/g, "\n");
+  const cleaned = normalizeDiagnosticText(output);
+  if (cleaned === null) return false;
   const lines = cleaned.split("\n");
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];

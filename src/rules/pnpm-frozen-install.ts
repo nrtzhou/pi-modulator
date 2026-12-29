@@ -1,5 +1,6 @@
 import { SOURCE_LABEL } from "../budget.ts";
 import { parseDirectCommand } from "../direct-command.ts";
+import { normalizeDiagnosticText } from "../diagnostic-text.ts";
 import { isPlainObject } from "../json.ts";
 import { parsePnpmInvocation } from "../pnpm-command.ts";
 import type { Candidate, VerifiedTurn } from "../types.ts";
@@ -8,14 +9,14 @@ import type { Candidate, VerifiedTurn } from "../types.ts";
 export const F08_HINT =
   `${SOURCE_LABEL} pnpm 安装因锁文件与输入不符而失败（ERR_PNPM_OUTDATED_LOCKFILE）：这不是网络或获取失败，请按项目锁定版本核对清单与锁文件差异，保留可复现安装检查。`;
 
-const ANSI_ESCAPE = /\u001b\[[0-?]*[ -/]*[@-~]/g;
 const OUTDATED_LOCKFILE_ERROR =
   /^[ \t]*(?:Error:[ \t]*)?ERR_PNPM_(?:FROZEN_LOCKFILE_WITH_)?OUTDATED_LOCKFILE\b/;
 const NETWORK_ERROR = /^[ \t]*(?:Error:[ \t]*)?ERR_PNPM_[A-Z0-9_]*(?:FETCH|NETWORK)[A-Z0-9_]*\b/;
 const CONTRADICTING_INSTALL_OPTIONS = new Set(["--no-frozen-lockfile", "--fix-lockfile"]);
 
 function hasOutdatedLockfileDiagnostic(output: string): boolean {
-  const cleaned = output.replace(ANSI_ESCAPE, "").replace(/\r\n?/g, "\n");
+  const cleaned = normalizeDiagnosticText(output);
+  if (cleaned === null) return false;
   let outdated = false;
   for (const line of cleaned.split("\n")) {
     if (NETWORK_ERROR.test(line)) return false;
