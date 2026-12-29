@@ -1,5 +1,6 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
 import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
+import { evaluateComposeState } from "./compose-state.ts";
 import { evaluateDiffHygiene } from "./diff-hygiene.ts";
 import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
 import { evaluateDjangoRemoval } from "./django-removal.ts";
@@ -9,6 +10,7 @@ import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
 import { evaluateElixirTestPath } from "./elixir-test-path.ts";
 import { evaluateEsmLinkerFacts } from "./esm-linker-facts.ts";
 import { evaluateExpoDependencyMismatch } from "./expo-dependency-mismatch.ts";
+import { evaluateExpoNativeDependency } from "./expo-native-dependency.ts";
 import { evaluateFlutterAsyncContext } from "./flutter-async-context.ts";
 import { evaluateGitCleanPreview } from "./git-clean-preview.ts";
 import { evaluateGitMixedIndex } from "./git-mixed-index.ts";
@@ -32,6 +34,7 @@ import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
+import { evaluateSwiftObservedObject } from "./swift-observed-object.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
 import { evaluateTsNodeEsmImportExtension } from "./ts-node-esm-import-extension.ts";
@@ -58,8 +61,10 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateRailsIrreversible(result),
     evaluateNextClientHook(result),
     evaluateExpoDependencyMismatch(result),
+    evaluateExpoNativeDependency(result),
     evaluateFlutterAsyncContext(result),
     evaluateComposeStoppedService(result),
+    evaluateComposeState(result),
     evaluateTerraformStalePlan(result),
     evaluateTerraformStateLock(result),
     evaluateGitPushRejected(result),
@@ -75,6 +80,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateGitStageReview(result),
     evaluateGitCleanPreview(result),
     evaluateDiffHygiene(result),
+    evaluateSwiftObservedObject(result),
     evaluateRecoverTruncatedWrite(result),
     evaluateDjangoSchema(result),
     evaluateDjangoRemoval(result),
