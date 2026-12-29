@@ -1,0 +1,23 @@
+{
+  "name": "pi-modulator",
+  "version": "0.1.0",
+  "description": "Pi native extension that adds bounded, source-labeled observations to natural follow-up model requests.",
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./extensions/pi-modulator.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.19",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "check": "npm run typecheck && npm test"
+  }
+}
