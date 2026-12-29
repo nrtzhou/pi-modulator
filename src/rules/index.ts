@@ -2,6 +2,7 @@ import type { Candidate, VerifiedTurn } from "../types.ts";
 import { evaluateMypyUntypedImport } from "./mypy-untyped-import.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
+import { evaluateUvLockStale } from "./uv-lock-stale.ts";
 
 export function evaluateRules(result: VerifiedTurn): Candidate[] {
   const candidates: Candidate[] = [];
@@ -11,5 +12,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
   if (mypyCandidate) candidates.push(mypyCandidate);
   const ruffCandidate = evaluateRuffPackageExport(result);
   if (ruffCandidate) candidates.push(ruffCandidate);
+  const uvCandidate = evaluateUvLockStale(result);
+  if (uvCandidate) candidates.push(uvCandidate);
   return candidates;
 }
