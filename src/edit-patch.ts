@@ -16,6 +16,10 @@ export interface EditSideLine {
 }
 
 export interface EditHunk {
+  oldStart: number;
+  oldCount: number;
+  newStart: number;
+  newCount: number;
   oldLines: EditSideLine[];
   newLines: EditSideLine[];
 }
@@ -126,7 +130,14 @@ function parsePatch(patch: string, rawPath: string): ParsedPatch | null {
     }
     index = consumeNoNewline(lines, index);
     if (oldConsumed !== header.oldCount || newConsumed !== header.newCount) return null;
-    hunks.push({ oldLines, newLines });
+    hunks.push({
+      oldStart: header.oldStart,
+      oldCount: header.oldCount,
+      newStart: header.newStart,
+      newCount: header.newCount,
+      oldLines,
+      newLines,
+    });
     delta += header.newCount - header.oldCount;
   }
   if (hunks.length === 0 || (added.length === 0 && removed.length === 0)) return null;
@@ -232,7 +243,13 @@ function fragmentsMatchChanges(change: ParsedPatch, fragments: EditFragment[]): 
   return true;
 }
 
-export function verifyEditChange(input: unknown, details: unknown): VerifiedEditChange | null {
+interface ParsedHostEdit {
+  rawPath: string;
+  fragments: EditFragment[];
+  patch: ParsedPatch;
+}
+
+function parseHostEdit(input: unknown, details: unknown): ParsedHostEdit | null {
   const validated = validateFragments(input);
   if (!validated) return null;
   if (!isPlainObject(details)) return null;
@@ -245,11 +262,85 @@ export function verifyEditChange(input: unknown, details: unknown): VerifiedEdit
   if (!diff) return null;
   if (!sameLines(patch.added, diff.added) || !sameLines(patch.removed, diff.removed)) return null;
   if (patch.firstChangedLine !== details.firstChangedLine) return null;
-  if (!fragmentsMatchChanges(patch, validated.fragments)) return null;
+  return { rawPath: validated.rawPath, fragments: validated.fragments, patch };
+}
+
+export function verifyEditChange(input: unknown, details: unknown): VerifiedEditChange | null {
+  const host = parseHostEdit(input, details);
+  if (!host) return null;
+  if (!fragmentsMatchChanges(host.patch, host.fragments)) return null;
   return {
-    added: patch.added,
-    removed: patch.removed,
-    firstChangedLine: patch.firstChangedLine,
-    hunks: patch.hunks,
+    added: host.patch.added,
+    removed: host.patch.removed,
+    firstChangedLine: host.patch.firstChangedLine,
+    hunks: host.patch.hunks,
+  };
+}
+
+function normalizeEditedText(text: string): string {
+  return text.replace(/\r\n?/g, "\n");
+}
+
+function splitFileLines(text: string): string[] {
+  const normalized = normalizeEditedText(text);
+  const lines = normalized.split("\n");
+  if (lines.length > 0 && lines[lines.length - 1] === "" && normalized.endsWith("\n")) lines.pop();
+  return normalized === "" ? [] : lines;
+}
+
+// Replay model-requested edit fragments over a complete visible read.
+// Non-matching or ambiguous fragments are rejected rather than guessed.
+export function replayEditFragments(beforeText: string, input: unknown): string | null {
+  if (!isPlainObject(input) || !Array.isArray(input.edits) || input.edits.length === 0) return null;
+  let text = normalizeEditedText(beforeText);
+  for (const edit of input.edits) {
+    if (!isPlainObject(edit) || typeof edit.oldText !== "string" || typeof edit.newText !== "string") return null;
+    if (edit.oldText.length === 0 || edit.oldText === edit.newText) return null;
+    const oldText = normalizeEditedText(edit.oldText);
+    const newText = normalizeEditedText(edit.newText);
+    const first = text.indexOf(oldText);
+    if (first < 0) return null;
+    if (text.indexOf(oldText, first + 1) >= 0) return null;
+    text = text.slice(0, first) + newText + text.slice(first + oldText.length);
+  }
+  return text;
+}
+
+// Cross-check line-based host diffs with a replayed edit when fragments touch
+// part of a line, which line-multiset fragment matching cannot verify alone.
+export function verifyEditChangeWithPrior(
+  input: unknown,
+  details: unknown,
+  beforeText: string,
+): VerifiedEditChange | null {
+  const host = parseHostEdit(input, details);
+  if (!host) return null;
+  const replayed = replayEditFragments(beforeText, input);
+  if (replayed === null) return null;
+  const beforeLines = splitFileLines(beforeText);
+  const replayedLines = splitFileLines(replayed);
+  const reconstructed: string[] = [];
+  let cursor = 0;
+  for (const hunk of host.patch.hunks) {
+    for (const line of hunk.oldLines) {
+      if (line.line < 1 || line.line > beforeLines.length) return null;
+      if (beforeLines[line.line - 1] !== line.text) return null;
+    }
+    const prefixEnd = hunk.oldCount === 0 ? hunk.oldStart : hunk.oldStart - 1;
+    if (prefixEnd < cursor || prefixEnd > beforeLines.length) return null;
+    for (let index = cursor; index < prefixEnd; index += 1) reconstructed.push(beforeLines[index]);
+    for (const line of hunk.newLines) reconstructed.push(line.text);
+    cursor = prefixEnd + hunk.oldCount;
+  }
+  for (let index = cursor; index < beforeLines.length; index += 1) reconstructed.push(beforeLines[index]);
+  if (reconstructed.length !== replayedLines.length) return null;
+  for (let index = 0; index < reconstructed.length; index += 1) {
+    if (reconstructed[index] !== replayedLines[index]) return null;
+  }
+  return {
+    added: host.patch.added,
+    removed: host.patch.removed,
+    firstChangedLine: host.patch.firstChangedLine,
+    hunks: host.patch.hunks,
   };
 }
