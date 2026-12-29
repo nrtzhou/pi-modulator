@@ -8,7 +8,7 @@ import type { VerifiedRecord } from "./history.ts";
 const READ_CONTINUATION_NOTE = /\n\n\[\d+ more lines in file\. Use offset=\d+ to continue\.\]\n?$/;
 const MAX_READ_OFFSET = 1_000_000;
 
-interface ProjectedRecord {
+export interface ProjectedRecord {
   args: Record<string, unknown>;
   resultContent: ContentBlock[];
   path: string | null;
@@ -22,7 +22,7 @@ export interface ValidReadRecord {
   symbols: Array<{ name: string; line: number }>;
 }
 
-function findProjectedRecord(result: VerifiedTurn, record: VerifiedRecord): ProjectedRecord | null {
+export function findProjectedRecord(result: VerifiedTurn, record: VerifiedRecord): ProjectedRecord | null {
   const entry = result.contextEntries.find(
     (item) => isPlainObject(item) && isPlainObject(item.sourceEntry) && item.sourceEntry.id === record.entryId,
   );
