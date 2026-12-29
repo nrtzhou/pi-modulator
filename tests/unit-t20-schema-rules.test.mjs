@@ -82,7 +82,7 @@ test("E28 django-schema: edit or write changing confirmed Django model fields re
   assert.deepEqual(ruleIds(requirementsProject), ["E28"]);
 });
 
-test("E28 django-schema: dataclasses, non-field edits, missing or foreign project evidence and nested boundaries stay silent", () => {
+test("E28 django-schema: dataclasses, non-field edits, foreign project evidence and nested boundaries stay silent while content-confirmed models need no visible manifest", () => {
   const dataclassText = "from dataclasses import dataclass\n\n@dataclass\nclass Order:\n    name: str\n";
   const dataclassEdit = evaluateRules(
     editTurn({
@@ -115,7 +115,7 @@ test("E28 django-schema: dataclasses, non-field edits, missing or foreign projec
       newText: "    name = models.CharField(max_length=50)\n    total = models.DecimalField(max_digits=8, decimal_places=2)\n",
     },
   ];
-  const noProject = evaluateRules(
+  const contentConfirmed = evaluateRules(
     editTurn({
       path: "api/orders/models.py",
       before: DJANGO_MODELS,
@@ -123,7 +123,7 @@ test("E28 django-schema: dataclasses, non-field edits, missing or foreign projec
       records: [readRecord("api/orders/models.py", DJANGO_MODELS)],
     }),
   );
-  assert.deepEqual(ruleIds(noProject), []);
+  assert.deepEqual(ruleIds(contentConfirmed), ["E28"]);
 
   const flaskProject = evaluateRules(
     editTurn({
@@ -441,7 +441,7 @@ test("E29 django-removal: state-only operations, renames, comments/SQL, nested c
   );
   assert.deepEqual(
     ruleIds(evaluateRules(djangoMigrationTurn({ edits: addRemove, records: [readRecord("api/shop/migrations/0007_cleanup.py", DJANGO_MIGRATION)] }))),
-    [],
+    ["E29"],
   );
 });
 
@@ -760,7 +760,7 @@ test("E30 rails-removal: down migrations, nested reversible branches, dynamic he
         }),
       ),
     ),
-    [],
+    ["E30"],
   );
 });
 
@@ -1040,7 +1040,7 @@ test("E31 rails-snapshot-edit: version bumps, whitespace, comments, non-directiv
         }),
       ),
     ),
-    [],
+    ["E31"],
   );
 
   const noClosingEnd = RAILS_SCHEMA.replace(/\nend\n$/, "\n");

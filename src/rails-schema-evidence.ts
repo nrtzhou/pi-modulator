@@ -65,6 +65,9 @@ function hasRailsGemDeclaration(text: string, targetPath: string): boolean {
 export function hasRailsProjectEvidence(result: VerifiedTurn, targetPath: string): boolean {
   if (isIgnoredSchemaPath(targetPath)) return false;
   const nearest = findNearestVisibleProjectFile(result, targetPath, ["Gemfile", "gems.rb"]);
+  // Without a visible owning Gemfile, the migration or generated snapshot
+  // content itself still has to confirm Active Record declarations.
+  if (nearest.status === "none") return true;
   if (nearest.status !== "found") return false;
   return hasRailsGemDeclaration(nearest.file.text, targetPath);
 }

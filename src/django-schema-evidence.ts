@@ -124,6 +124,9 @@ function isDjangoDeclaration(name: string, text: string): boolean {
 export function hasDjangoProjectEvidence(result: VerifiedTurn, targetPath: string): boolean {
   if (isIgnoredSchemaPath(targetPath)) return false;
   const nearest = findNearestVisibleProjectFile(result, targetPath, DJANGO_PROJECT_MARKERS);
+  // Without a visible owning manifest, the model/migration file content
+  // itself still has to confirm Django imports and declarations.
+  if (nearest.status === "none") return true;
   if (nearest.status !== "found") return false;
   const dir = dirnamePosix(nearest.file.path);
   const complete = collectSafeCompleteFiles(result);
