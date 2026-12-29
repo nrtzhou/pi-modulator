@@ -1,21 +1,26 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
+import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
 import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
 import { evaluateElixirTestPath } from "./elixir-test-path.ts";
 import { evaluateGoModuleDrift } from "./go-module-drift.ts";
+import { evaluatePrismaFailedMigration } from "./prisma-failed-migration.ts";
+import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
+import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
+import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 
 export function evaluateRules(result: VerifiedTurn): Candidate[] {
-  const candidates: Candidate[] = [];
-  const pytestCandidate = evaluatePytestEmptySelection(result);
-  if (pytestCandidate) candidates.push(pytestCandidate);
-  const goCandidate = evaluateGoModuleDrift(result);
-  if (goCandidate) candidates.push(goCandidate);
-  const rustCandidate = evaluateRustLockDrift(result);
-  if (rustCandidate) candidates.push(rustCandidate);
-  const mixLockCandidate = evaluateElixirLockMismatch(result);
-  if (mixLockCandidate) candidates.push(mixLockCandidate);
-  const mixPathCandidate = evaluateElixirTestPath(result);
-  if (mixPathCandidate) candidates.push(mixPathCandidate);
-  return candidates;
+  return [
+    evaluatePytestEmptySelection(result),
+    evaluateGoModuleDrift(result),
+    evaluateRustLockDrift(result),
+    evaluateElixirLockMismatch(result),
+    evaluateElixirTestPath(result),
+    evaluatePrismaShadowDatabase(result),
+    evaluatePrismaFailedMigration(result),
+    evaluateDjangoMigrationConflict(result),
+    evaluateRailsPendingMigration(result),
+    evaluateRailsIrreversible(result),
+  ].filter((candidate): candidate is Candidate => candidate !== null);
 }
