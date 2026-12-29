@@ -1,15 +1,13 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
 import { SOURCE_LABEL } from "../budget.ts";
 import { collectEditTransition } from "../framework-edit-evidence.ts";
-import { isHintWithinLimit } from "../limits.ts";
 import { normalizeSafeRelativePath } from "../path-safety.ts";
 import { containsSensitiveText } from "../sensitive.ts";
 import {
-  buildTokenStream,
   collectConsumerBindings,
   collectVisibleContractFiles,
   isContractSourcePath,
-  isSafeIdentifier,
+  isIdentifierShape,
   parseClassDefinitions,
   parseExportedFunctions,
   type JsTokenStream,
@@ -24,7 +22,10 @@ import {
   callSitesOutsideTry,
   collectResultReferences,
   findHandlerLines,
+  getTokenStream,
   hasNullableBranch,
+  type ConsumerSite,
+  validHint,
 } from "../js-consumer-evidence.ts";
 
 // Upstream ID: guard / exception-contract-guard (independent implementation).
@@ -43,11 +44,6 @@ interface DiscriminantUnit {
   addedClasses: string[];
   droppedCodes: string[];
   addedCodes: string[];
-}
-
-interface ConsumerSite {
-  path: string;
-  line: number;
 }
 
 function sortedDifference(left: Set<string>, right: Set<string>): string[] {
@@ -125,17 +121,6 @@ function buildUnits(beforeText: string, afterText: string, otherTexts: readonly 
   return [...functionUnits(beforeText, afterText, beforeCodes, afterCodes), ...classUnits(beforeText, afterText)];
 }
 
-function getStream(visible: ReadonlyMap<string, string>, path: string, cache: Map<string, JsTokenStream>): JsTokenStream | null {
-  const text = visible.get(path);
-  if (text === undefined) return null;
-  let stream = cache.get(path);
-  if (!stream) {
-    stream = buildTokenStream(text);
-    cache.set(path, stream);
-  }
-  return stream;
-}
-
 function handlerSites(
   targetPath: string,
   unit: DiscriminantUnit,
@@ -145,7 +130,7 @@ function handlerSites(
   const bindings = collectConsumerBindings(targetPath, unit.name, visible);
   const sites: ConsumerSite[] = [];
   for (const binding of bindings) {
-    const stream = getStream(visible, binding.path, cache);
+    const stream = getTokenStream(visible, binding.path, cache);
     if (!stream) continue;
     const stale = findHandlerLines(stream, {
       classes: unit.mode === "class-discriminant" ? [] : unit.droppedClasses,
@@ -171,7 +156,7 @@ function nullableThrowSites(
   const bindings = collectConsumerBindings(targetPath, unit.name, visible);
   const sites: ConsumerSite[] = [];
   for (const binding of bindings) {
-    const stream = getStream(visible, binding.path, cache);
+    const stream = getTokenStream(visible, binding.path, cache);
     if (!stream) continue;
     const references = collectResultReferences(stream, binding.localName);
     if (references.callSites.length === 0) continue;
@@ -203,16 +188,12 @@ function collectSites(
 
 function safeDiscriminant(value: string | undefined): string | null {
   if (!value || value.length > 48) return null;
-  if (!isSafeIdentifier(value) && !isSafeErrorCode(value)) return null;
+  if (!isIdentifierShape(value) && !isSafeErrorCode(value)) return null;
   return containsSensitiveText(value) ? null : value;
 }
 
-function validHint(hint: string): boolean {
-  return isHintWithinLimit(hint) && !containsSensitiveText(hint);
-}
-
 function buildHint(path: string, unit: DiscriminantUnit, site: ConsumerSite): string | null {
-  if (!isSafeIdentifier(unit.name) || containsSensitiveText(unit.name)) return null;
+  if (!isIdentifierShape(unit.name) || containsSensitiveText(unit.name)) return null;
   const siteLabel = `${site.path}:${site.line}`;
   if (unit.mode === "function-nullable-throw") {
     const hint = `${SOURCE_LABEL} 本次编辑使 ${path} 导出函数 ${unit.name} 改为抛出异常；此前读取的 ${siteLabel} 仍在 try/catch 外按旧空值分支处理（未重新检查）。`;

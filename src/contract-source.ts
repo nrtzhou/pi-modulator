@@ -1,4 +1,5 @@
-import { blankJsText, scanJsSegments, type JsSegmentKind } from "./js-source-scan.ts";
+import { blankJsText, lineNumberAt, scanJsSegments, type JsSegmentKind } from "./js-source-scan.ts";
+export { lineNumberAt };
 
 // Lexical helpers shared by the cross-file contract guards (E37-E39). All
 // helpers are pure and work only on already-observed source text.
@@ -32,15 +33,6 @@ export function blankJsNonCode(text: string): string {
   return scanJsSegments(text)
     .map((segment) => (segment.kind === "code" ? segment.text : blankJsText(segment.text)))
     .join("");
-}
-
-export function lineNumberAt(text: string, index: number): number {
-  let line = 1;
-  const end = Math.min(Math.max(index, 0), text.length);
-  for (let cursor = 0; cursor < end; cursor += 1) {
-    if (text.charCodeAt(cursor) === 10) line += 1;
-  }
-  return line;
 }
 
 export function balancedSlice(

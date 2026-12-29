@@ -156,6 +156,21 @@ export function findMatchingDelimiter(text: string, openIndex: number, openChar:
   return -1;
 }
 
+export function lineNumberAt(text: string, index: number): number {
+  let line = 1;
+  const end = Math.min(Math.max(index, 0), text.length);
+  for (let cursor = 0; cursor < end; cursor += 1) {
+    if (text.charCodeAt(cursor) === 10) line += 1;
+  }
+  return line;
+}
+
+export function skipSpaces(text: string, index: number): number {
+  let cursor = index;
+  while (cursor < text.length && /\s/.test(text[cursor])) cursor += 1;
+  return cursor;
+}
+
 export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

@@ -14,10 +14,6 @@ const SCHEMA_DEFINITION = /^[ \t]*ActiveRecord::Schema(?:\[[\d.]+\])?\.define\b/
 const GENERATED_HEADER = /^# This file is auto-generated from the current state of the database\./m;
 const RUBY_TOKENS = /#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[ \t]+/g;
 
-function normalizeNewlines(text: string): string {
-  return normalizeDiagnosticText(text) ?? "";
-}
-
 export function isRailsMigrationPath(path: string): boolean {
   return RAILS_MIGRATION_PATH.test(path) && !isIgnoredSchemaPath(path);
 }
@@ -29,7 +25,7 @@ export function isRailsSchemaPath(path: string): boolean {
 export function rubyCode(text: string): string {
   const lines: string[] = [];
   let skipUntil: string | null = null;
-  for (const line of normalizeNewlines(text).split("\n")) {
+  for (const line of (normalizeDiagnosticText(text) ?? "").split("\n")) {
     if (skipUntil !== null) {
       if (skipUntil === "=end" ? /^=end\b/.test(line) : line.trim() === skipUntil) skipUntil = null;
       continue;

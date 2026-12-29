@@ -1,13 +1,13 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
 import { SOURCE_LABEL } from "../budget.ts";
-import { containsSensitiveText } from "../sensitive.ts";
 import { isHintWithinLimit } from "../limits.ts";
+import { safeDottedIdentifier } from "../js-identifiers.ts";
 import { reconstructEditedText } from "../mobile-edit-evidence.ts";
+import { escapeRegExp, lineNumberAt, skipSpaces } from "../js-source-scan.ts";
 import { isScopedStackPath } from "../stack-edit-evidence.ts";
 import {
   collectJsCalls,
   extractJsFunctions,
-  lineNumberAt,
   maskedJsCode,
   ownFunctionCode,
   parseTryConstructs,
@@ -92,12 +92,6 @@ interface BypassExit {
   line: number;
   acq: ResourceCall;
   release: ResourceCall;
-}
-
-function skipSpaces(code: string, index: number): number {
-  let cursor = index;
-  while (cursor < code.length && /\s/.test(code[cursor])) cursor += 1;
-  return cursor;
 }
 
 function parseVerb(name: string): { role: "acquire" | "release"; verb: string; suffix: string } | null {
@@ -296,7 +290,7 @@ function isExitProtected(
 }
 
 function containsIdentifier(text: string, identifier: string): boolean {
-  const escaped = identifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = escapeRegExp(identifier);
   return new RegExp(`(^|[^\\w$.])${escaped}(?![\\w$])`).test(text);
 }
 
@@ -376,18 +370,11 @@ function signatureCounts(bypasses: readonly BypassExit[]): Map<string, number> {
   return counts;
 }
 
-function safeIdentifier(value: string): string | null {
-  if (value.length === 0 || value.length > 64) return null;
-  if (!/^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*$/.test(value)) return null;
-  if (containsSensitiveText(value)) return null;
-  return value;
-}
-
 function buildHint(path: string, functionName: string, acquireTarget: string, releaseTarget: string): string | null {
-  const safeAcquire = safeIdentifier(acquireTarget);
-  const safeRelease = safeIdentifier(releaseTarget);
+  const safeAcquire = safeDottedIdentifier(acquireTarget);
+  const safeRelease = safeDottedIdentifier(releaseTarget);
   if (!safeAcquire || !safeRelease) return null;
-  const safeFunction = safeIdentifier(functionName);
+  const safeFunction = safeDottedIdentifier(functionName);
   const tail = `对 ${safeAcquire} 的配对释放；请核对所有退出路径都释放该资源。`;
   if (safeFunction) {
     const withFunction = `${SOURCE_LABEL} 本次编辑在 ${path} 的 ${safeFunction} 函数新增退出路径，可能绕过 ${safeRelease} ${tail}`;
@@ -397,19 +384,18 @@ function buildHint(path: string, functionName: string, acquireTarget: string, re
   return isHintWithinLimit(plain) ? plain : null;
 }
 
-export function evaluateAcquireReleaseGuard(result: VerifiedTurn): Candidate | null {
-  const evidence = reconstructEditedText(result);
-  if (!evidence) return null;
-  if (!JS_TS_PATH.test(evidence.path) || !isScopedStackPath(evidence.path)) return null;
-  const before = collectBypasses(maskedJsCode(evidence.before), evidence.before);
-  const after = collectBypasses(maskedJsCode(evidence.after), evidence.after);
+interface SelectedBypass {
+  functionKey: string;
+  functionName: string;
+  bypass: BypassExit;
+  total: number;
+}
 
-  let selected: {
-    functionKey: string;
-    functionName: string;
-    bypass: BypassExit;
-    total: number;
-  } | null = null;
+function selectNewBypass(
+  before: ReadonlyMap<string, { name: string; bypasses: BypassExit[] }>,
+  after: ReadonlyMap<string, { name: string; bypasses: BypassExit[] }>,
+): SelectedBypass | null {
+  let selected: SelectedBypass | null = null;
   for (const [functionKey, afterEntry] of after) {
     if (afterEntry.bypasses.length === 0) continue;
     const beforeCounts = signatureCounts(before.get(functionKey)?.bypasses ?? []);
@@ -429,6 +415,16 @@ export function evaluateAcquireReleaseGuard(result: VerifiedTurn): Candidate | n
       }
     }
   }
+  return selected;
+}
+
+export function evaluateAcquireReleaseGuard(result: VerifiedTurn): Candidate | null {
+  const evidence = reconstructEditedText(result);
+  if (!evidence) return null;
+  if (!JS_TS_PATH.test(evidence.path) || !isScopedStackPath(evidence.path)) return null;
+  const before = collectBypasses(maskedJsCode(evidence.before), evidence.before);
+  const after = collectBypasses(maskedJsCode(evidence.after), evidence.after);
+  const selected = selectNewBypass(before, after);
   if (!selected) return null;
   const hint = buildHint(
     evidence.path,

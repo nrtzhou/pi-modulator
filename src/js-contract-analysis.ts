@@ -4,7 +4,7 @@ import {
   extractExpressionSpan,
   findMatching,
   isInsideCallContext,
-  isSafeIdentifier,
+  isIdentifierShape,
   parseClassDefinitions,
   splitTopLevel,
   type JsTokenStream,
@@ -104,7 +104,7 @@ function decodeSentinel(value: string, strings: readonly string[]): string | und
 function decodeKey(raw: string, strings: readonly string[]): string | null | undefined {
   const value = raw.trim().replace(/^(?:async\s+)?(?:get\s+|set\s+)?\*?\s*/, "");
   const sentinel = decodeSentinel(value, strings);
-  if (sentinel !== undefined) return isSafeIdentifier(sentinel) ? sentinel : undefined;
+  if (sentinel !== undefined) return isIdentifierShape(sentinel) ? sentinel : undefined;
   if (/^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/.test(value)) return value;
   return undefined;
 }
@@ -400,13 +400,13 @@ export function parseBindingPattern(pattern: string, strings: readonly string[])
       const key = decodeKey(segment.slice(0, colon), strings);
       if (typeof key === "string") keys.push(key);
       const localRaw = segment.slice(colon + 1, equals >= 0 ? equals : segment.length).trim();
-      if (isSafeIdentifier(localRaw)) locals.push(localRaw);
+      if (isIdentifierShape(localRaw)) locals.push(localRaw);
       continue;
     }
     const keyRaw = segment.slice(0, equals >= 0 ? equals : segment.length).trim();
     const key = decodeKey(keyRaw, strings);
     if (typeof key === "string") keys.push(key);
-    if (isSafeIdentifier(keyRaw)) locals.push(keyRaw);
+    if (isIdentifierShape(keyRaw)) locals.push(keyRaw);
   }
   return { keys, locals };
 }

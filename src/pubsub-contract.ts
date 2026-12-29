@@ -8,6 +8,7 @@ import {
   splitTopLevel,
 } from "./contract-source.ts";
 import { isSafeIdentifier, isSafeTopicName } from "./contract-guard-evidence.ts";
+import { escapeRegExp } from "./js-source-scan.ts";
 
 // Pure event publish/subscribe contract parsing for E38. Topics must resolve to
 // a safe literal or a visible constant; payload changes only count when the
@@ -49,10 +50,6 @@ const SUBSCRIBE_CALL =
   /\b([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*\.\s*(on|once|addListener|subscribe|register|handle)\s*\(/g;
 const LITERAL_TOPIC = /^(['"`])([^'"`$\r\n]+)\1$/;
 const IDENTIFIER_EXPR = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 export function extractTopicConstants(source: string): Map<string, string> {
   const constants = new Map<string, string>();

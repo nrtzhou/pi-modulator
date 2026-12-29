@@ -1,6 +1,6 @@
 import type { VerifiedTurn } from "./types.ts";
 import { collectReadEvidence } from "./visible-file-evidence.ts";
-import { scanJsSegments } from "./js-source-scan.ts";
+import { findMatchingDelimiter, lineNumberAt, scanJsSegments } from "./js-source-scan.ts";
 import { normalizeSafeRelativePath } from "./path-safety.ts";
 import { resolveRelativePath } from "./esm-import-evidence.ts";
 
@@ -120,7 +120,9 @@ export function buildTokenStream(source: string): JsTokenStream {
   return { text, strings };
 }
 
-export function isSafeIdentifier(value: string): boolean {
+// Shape-only identifier check; callers that echo identifiers must also reject
+// sensitive text (see contract-guard-evidence.isSafeIdentifier).
+export function isIdentifierShape(value: string): boolean {
   return IDENTIFIER.test(value);
 }
 
@@ -135,26 +137,12 @@ export function isContractSourcePath(path: string): boolean {
 }
 
 export function lineAt(text: string, index: number): number {
-  let line = 1;
-  const limit = Math.min(index, text.length);
-  for (let offset = 0; offset < limit; offset += 1) {
-    if (text.charCodeAt(offset) === 10) line += 1;
-  }
-  return line;
+  return lineNumberAt(text, index);
 }
 
 export function findMatching(text: string, openIndex: number, open: string, close: string): number {
   if (text[openIndex] !== open) return -1;
-  let depth = 0;
-  for (let index = openIndex; index < text.length; index += 1) {
-    const char = text[index];
-    if (char === open) depth += 1;
-    else if (char === close) {
-      depth -= 1;
-      if (depth === 0) return index;
-    }
-  }
-  return -1;
+  return findMatchingDelimiter(text, openIndex, open, close);
 }
 
 export function extractExpressionSpan(text: string, start: number, stopAtComma = false): number {
