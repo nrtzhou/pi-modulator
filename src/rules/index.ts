@@ -77,6 +77,8 @@ import { evaluateValdiReactHook } from "./valdi-react-hook.ts";
 import { evaluateVuePropMutation } from "./vue-prop-mutation.ts";
 import { evaluateZeroHitSearchFallback } from "./zero-hit-search-fallback.ts";
 
+// Flat registry of all rule evaluators: keeping one ordered list in this file
+// makes rule coverage auditable; splitting it would hide the registry.
 export function evaluateRules(result: VerifiedTurn): Candidate[] {
   return [
     evaluatePytestEmptySelection(result),

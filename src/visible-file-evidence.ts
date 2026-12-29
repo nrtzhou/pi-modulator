@@ -1,17 +1,24 @@
 import type { VerifiedRecord } from "./history.ts";
 import type { VerifiedTurn } from "./types.ts";
+import { normalizeNewlines } from "./diagnostic-text.ts";
 import { findProjectedRecord, stripReadContinuationNote } from "./history-projection.ts";
 import { isPlainObject } from "./json.ts";
+import { normalizeSafeRelativePath } from "./path-safety.ts";
 import { containsSensitiveText } from "./sensitive.ts";
 import { hasUnsafeTextMarkers } from "./tools.ts";
 import { replayVerifiedEdit, type VerifiedEditChange } from "./edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText, isSuccessfulWriteText } from "./host-result.ts";
 
 // Shared visible-session evidence for generator contract rules. Only reads and
 // edits already present in the verified branch projection are considered.
 
-const MAX_EVIDENCE_PATH_LENGTH = 512;
-const MAX_EVIDENCE_DEPTH = 64;
-const CONTROL_CHAR = /[\u0000-\u001f\u007f]/;
+const EVIDENCE_PATH_POLICY = {
+  maxLength: 512,
+  maxDepth: 64,
+  allowHiddenSegments: true,
+  allowSensitiveText: true,
+  enforceSegmentCharset: false,
+} as const;
 
 export interface VerifiedReadEvidence {
   path: string;
@@ -36,20 +43,11 @@ export interface PackageEvidence {
   text: string | null;
 }
 
+// Internal evidence paths (e.g. OpenAPI's `.openapi-generator/FILES`) may be
+// hidden or conservative-charset edges, but they are only matched internally;
+// anything echoed in a hint still goes through normalizeSafeRelativePath.
 export function normalizeEvidencePath(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  if (value.length === 0 || value.length > MAX_EVIDENCE_PATH_LENGTH) return null;
-  if (value !== value.trim()) return null;
-  if (value.includes("\\") || CONTROL_CHAR.test(value)) return null;
-  let normalized = value;
-  while (normalized.startsWith("./")) normalized = normalized.slice(2);
-  if (normalized.length === 0 || normalized.startsWith("/")) return null;
-  const segments = normalized.split("/");
-  if (segments.length > MAX_EVIDENCE_DEPTH) return null;
-  for (const segment of segments) {
-    if (segment.length === 0 || segment === "." || segment === "..") return null;
-  }
-  return normalized;
+  return normalizeSafeRelativePath(value, EVIDENCE_PATH_POLICY);
 }
 
 export function evidenceDirname(path: string): string {
@@ -74,10 +72,6 @@ export function isAncestorDir(dir: string, path: string): boolean {
 export function relativePathFromDir(dir: string, path: string): string | null {
   if (!isAncestorDir(dir, path)) return null;
   return dir === "" ? path : path.slice(dir.length + 1);
-}
-
-export function normalizeNewlines(text: string): string {
-  return text.replace(/\r\n/g, "\n");
 }
 
 function readOffset(args: Record<string, unknown>): number | null {
@@ -127,9 +121,8 @@ export function collectReadEvidence(result: VerifiedTurn): VerifiedReadEvidence[
     const path = normalizeEvidencePath(projected.args.path);
     if (!path) continue;
     if (record.targetPath && record.targetPath !== path) continue;
-    const first = projected.resultContent[0];
-    if (!first || first.type !== "text" || typeof first.text !== "string") continue;
-    const text = first.text;
+    const text = firstTextBlock(projected.resultContent);
+    if (text === null) continue;
     if (hasUnsafeTextMarkers(text) || containsSensitiveText(text)) continue;
     if (stripReadContinuationNote(text) !== text) continue;
     if (readOffset(projected.args) !== 1) continue;
@@ -196,21 +189,15 @@ export function reconstructWrittenFile(result: VerifiedTurn, beforeText: string)
   };
 }
 
-export function nativeFirstText(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
-
 export function hasSuccessfulEditResponse(result: VerifiedTurn, rawPath: string): boolean {
   if (result.toolName !== "edit" || result.isError !== false) return false;
   if (!isPlainObject(result.input) || !Array.isArray(result.input.edits)) return false;
-  return nativeFirstText(result) === `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`;
+  return isSuccessfulEditText(firstTextBlock(result.contentBlocks), result.input.edits.length, rawPath);
 }
 
 export function hasSuccessfulWriteResponse(result: VerifiedTurn, rawPath: string): boolean {
   if (result.toolName !== "write" || result.isError !== false) return false;
-  return nativeFirstText(result) === `Successfully wrote to ${rawPath}`;
+  return isSuccessfulWriteText(firstTextBlock(result.contentBlocks), rawPath);
 }
 
 const SKIPPED_CODEGEN_SEGMENTS = new Set([

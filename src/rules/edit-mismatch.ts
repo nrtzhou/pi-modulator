@@ -4,6 +4,7 @@ import { isHintWithinLimit } from "../limits.ts";
 import { collectValidReadHistory } from "../history-projection.ts";
 import { normalizeSafeRelativePath } from "../path-safety.ts";
 import { SOURCE_LABEL } from "../budget.ts";
+import { firstTextBlock } from "../host-result.ts";
 
 // Upstream ID: universal / edit-mismatch (independent implementation).
 const NOT_FOUND_PATTERN = /^Could not find (?:(?:the )?exact text|edits\[(\d+)\]|(?:the )?text) in (.+?)\.(?:\s|$)/;
@@ -52,10 +53,10 @@ export function evaluateEditMismatch(result: VerifiedTurn): Candidate | null {
   if (!isPlainObject(result.input) || typeof result.input.path !== "string") return null;
   const path = normalizeSafeRelativePath(result.input.path);
   if (!path) return null;
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
+  const firstText = firstTextBlock(result.contentBlocks);
+  if (firstText === null) return null;
   if (hasExistingEditClue(result.contentBlocks)) return null;
-  const text = first.text.trim();
+  const text = firstText.trim();
   if (/^Found \d+ occurrences? /.test(text)) return null;
   const match = NOT_FOUND_PATTERN.exec(text);
   if (!match) return null;

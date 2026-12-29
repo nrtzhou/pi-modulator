@@ -3,6 +3,7 @@ import { containsSensitiveText } from "./sensitive.ts";
 import { isPlainObject } from "./json.ts";
 import { normalizeSafeRelativePath } from "./path-safety.ts";
 import { latestCompleteRead, ancestorDirectories, collectCompleteReads, pathInDirectory, type CompleteRead } from "./generated-code.ts";
+import { firstTextBlock, isSuccessfulWriteText } from "./host-result.ts";
 import { isScopedStackPath, verifyStackEdit } from "./stack-edit-evidence.ts";
 
 // Shared project-scope and verified-change helpers for the cross-file contract
@@ -28,12 +29,6 @@ export function isSqlContractPath(path: string): boolean {
   return SQL_SOURCE_PATH.test(path);
 }
 
-function firstTextBlock(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
-
 export function verifyContractFileChange(result: VerifiedTurn): ContractFileChange | null {
   if (result.isError !== false) return null;
   if (result.toolName !== "edit" && result.toolName !== "write") return null;
@@ -48,8 +43,7 @@ export function verifyContractFileChange(result: VerifiedTurn): ContractFileChan
   }
   if (typeof result.input.content !== "string") return null;
   if (result.input.content.length > MAX_CONTRACT_SOURCE_CHARS) return null;
-  const first = firstTextBlock(result);
-  if (first !== `Successfully wrote to ${rawPath}`) return null;
+  if (!isSuccessfulWriteText(firstTextBlock(result.contentBlocks), rawPath)) return null;
   const prior = latestCompleteRead(result, path);
   if (!prior || prior.text.length > MAX_CONTRACT_SOURCE_CHARS) return null;
   if (prior.text === result.input.content) return null;
@@ -77,6 +71,7 @@ export function collectContractConsumers(result: VerifiedTurn, producerPath: str
   return consumers;
 }
 
+// Full safety check for identifiers echoed in hints: bounded shape plus no sensitive text.
 export function isSafeIdentifier(value: string, maxLength = 48): boolean {
   if (value.length === 0 || value.length > maxLength) return false;
   if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value)) return false;

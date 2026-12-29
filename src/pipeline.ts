@@ -1,10 +1,11 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { countDeliveredHintsSinceUserRequest, MAX_HINTS_PER_USER_REQUEST, SOURCE_LABEL } from "./budget.ts";
+import { countDeliveredHintsSinceUserRequest, MAX_HINTS_PER_USER_REQUEST } from "./budget.ts";
 import { guardHandler } from "./errors.ts";
 import { appendRecord, createHistoryState, hasFactInHistory, resetHistory, syncHistory, type HistoryContextKey, type HistoryState, type VerifiedChangeRange } from "./history.ts";
 import { isPlainObject } from "./json.ts";
 import { isDraftWithinLimit, isHintWithinLimit } from "./limits.ts";
 import { verifyEditChange, type VerifiedEditChange } from "./edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText } from "./host-result.ts";
 import { observeToolResult } from "./observe.ts";
 import { normalizeSafeRelativePath } from "./path-safety.ts";
 import { evaluateRules } from "./rules/index.ts";
@@ -38,6 +39,10 @@ function selectCandidate(candidates: Candidate[]): Candidate | null {
   return [...candidates].sort((left, right) => right.priority - left.priority || left.ruleId.localeCompare(right.ruleId))[0];
 }
 
+// Generic duplicate suppression only matches the exact same hint text
+// (including its source label). External diagnostics with different wording
+// are filtered by each rule's existing-diagnostic patterns instead of guessed
+// here.
 function hasEquivalentHint(contentBlocks: VerifiedTurn["contentBlocks"], hint: string): boolean {
   return contentBlocks.some((block) => block.type === "text" && typeof block.text === "string" && block.text.includes(hint));
 }
@@ -102,9 +107,8 @@ function verifiedEditChangeRanges(result: VerifiedTurn): VerifiedChangeRange[] |
   const rawPath = result.input.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path) return undefined;
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return undefined;
-  if (first.text !== `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`) return undefined;
+  const first = firstTextBlock(result.contentBlocks);
+  if (!isSuccessfulEditText(first, result.input.edits.length, rawPath)) return undefined;
   const change = verifyEditChange(result.input, result.details);
   if (!change) return undefined;
   return groupedChangedRanges(change, path);

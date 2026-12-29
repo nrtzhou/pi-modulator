@@ -1,5 +1,7 @@
 import type { ContentBlock, VerifiedTurn } from "./types.ts";
+import { normalizeNewlines } from "./diagnostic-text.ts";
 import { verifyEditChange, type EditHunk } from "./edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText } from "./host-result.ts";
 import { findProjectedRecord, collectValidReadHistory, stripReadContinuationNote } from "./history-projection.ts";
 import { isKnownReadOnlyGitCommand } from "./git-evidence.ts";
 import { isPlainObject } from "./json.ts";
@@ -17,12 +19,6 @@ export interface EditedTextEvidence {
   path: string;
   before: string;
   after: string;
-}
-
-export function firstTextBlock(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
 }
 
 export function hasEquivalentDiagnostic(result: VerifiedTurn, pattern: RegExp): boolean {
@@ -60,7 +56,7 @@ function latestCompletePriorText(result: VerifiedTurn, path: string): string | n
 }
 
 function splitLines(text: string): string[] {
-  return text.replace(/\r\n?/g, "\n").split("\n");
+  return normalizeNewlines(text).split("\n");
 }
 
 function replayHunks(before: string, hunks: EditHunk[]): string | null {
@@ -97,12 +93,12 @@ export function reconstructEditedText(result: VerifiedTurn): EditedTextEvidence 
   const rawPath = result.input.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path) return null;
-  const first = firstTextBlock(result);
-  if (first !== `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`) return null;
+  if (!isSuccessfulEditText(firstTextBlock(result.contentBlocks), result.input.edits.length, rawPath)) return null;
   const change = verifyEditChange(result.input, result.details);
   if (!change) return null;
-  const before = latestCompletePriorText(result, path);
-  if (before === null || before.length > MAX_EDITED_SOURCE_CHARS) return null;
+  const prior = latestCompletePriorText(result, path);
+  if (prior === null || prior.length > MAX_EDITED_SOURCE_CHARS) return null;
+  const before = normalizeNewlines(prior);
   const after = replayHunks(before, change.hunks);
   if (after === null || after.length > MAX_EDITED_SOURCE_CHARS) return null;
   return { path, before, after };

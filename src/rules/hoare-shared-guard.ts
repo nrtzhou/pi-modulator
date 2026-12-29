@@ -21,7 +21,7 @@ const MAX_SOURCE_CHARS = 256 * 1024;
 const EXISTING_SHARED_DIAGNOSTIC =
   /(?:hoare[-_ ]?shared|shared[-_ ]?mutable|shared default|共享默认对象)/i;
 
-export function buildHoareSharedGuardHint(
+function buildHoareSharedGuardHint(
   path: string,
   symbol: string | null,
   key: string | null,

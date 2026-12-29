@@ -20,7 +20,7 @@ const MAX_SOURCE_CHARS = 256 * 1024;
 const EXISTING_TOCTOU_DIAGNOSTIC =
   /(?:async[-_ ]?toctou|gray[-_ ]?(?:async|toctou)|toctou|check[- ]then[- ]act)/i;
 
-export function buildGrayAsyncToctouHint(path: string, state: string | null): string {
+function buildGrayAsyncToctouHint(path: string, state: string | null): string {
   const safeState = safeReceiver(state ?? "");
   const detailed = safeState
     ? `${SOURCE_LABEL} 本次编辑在 ${path} 的异步流程中，同一状态 ${safeState} 的检查与写入之间新增 await 等待；请核对并发交错，或改用事务、互斥或原子接口。`

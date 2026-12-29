@@ -8,6 +8,7 @@ import { parseGitStatusCommand, parseGitStatusOutput, type GitStatusSummary } fr
 import { hasUnsafeTextMarkers } from "./tools.ts";
 import { containsSensitiveText } from "./sensitive.ts";
 import { normalizeDiagnosticText } from "./diagnostic-text.ts";
+import { firstTextBlock } from "./host-result.ts";
 
 export interface GitStatusBaseline {
   record: VerifiedRecord;
@@ -15,9 +16,9 @@ export interface GitStatusBaseline {
 }
 
 function projectedStatusText(projected: { resultContent: Array<{ type: string; text?: string }> }): string | null {
-  const first = projected.resultContent[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  const text = normalizeDiagnosticText(first.text);
+  const first = firstTextBlock(projected.resultContent);
+  if (first === null) return null;
+  const text = normalizeDiagnosticText(first);
   if (text === null) return null;
   if (text !== "(no output)" && (hasUnsafeTextMarkers(text) || containsSensitiveText(text))) return null;
   return text === "(no output)" ? "" : text;

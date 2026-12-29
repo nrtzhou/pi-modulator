@@ -1,5 +1,6 @@
 import { normalizeDiagnosticText } from "./diagnostic-text.ts";
-import { verifyEditChange, type VerifiedEditChange } from "./edit-patch.ts";
+import { matchesEditHunks, replayEditFragments, verifyEditChange, type VerifiedEditChange } from "./edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText, isSuccessfulWriteText } from "./host-result.ts";
 import { isPlainObject } from "./json.ts";
 import { normalizeSafeRelativePath } from "./path-safety.ts";
 import { findLatestSafeCompleteRead } from "./seen-project.ts";
@@ -17,12 +18,6 @@ export interface ReconstructedEditTexts {
   after: string;
 }
 
-function firstTextBlock(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
-
 export function verifySuccessfulEdit(result: VerifiedTurn): SuccessfulEditContext | null {
   if (result.isError !== false || result.toolName !== "edit") return null;
   if (!isPlainObject(result.input) || typeof result.input.path !== "string") return null;
@@ -30,7 +25,7 @@ export function verifySuccessfulEdit(result: VerifiedTurn): SuccessfulEditContex
   const rawPath = result.input.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path) return null;
-  if (firstTextBlock(result) !== `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`) return null;
+  if (!isSuccessfulEditText(firstTextBlock(result.contentBlocks), result.input.edits.length, rawPath)) return null;
   const change = verifyEditChange(result.input, result.details);
   if (!change) return null;
   const edits: Array<{ oldText: string; newText: string }> = [];
@@ -51,37 +46,10 @@ export function verifySuccessfulWrite(
   const rawPath = result.input.path;
   const path = normalizeSafeRelativePath(rawPath);
   if (!path) return null;
-  if (firstTextBlock(result) !== `Successfully wrote to ${rawPath}`) return null;
+  if (!isSuccessfulWriteText(firstTextBlock(result.contentBlocks), rawPath)) return null;
   const content = normalizeDiagnosticText(result.input.content);
   if (content === null) return null;
   return { rawPath, path, content };
-}
-
-function validateHunks(before: string, after: string, change: VerifiedEditChange): boolean {
-  const beforeLines = before.split("\n");
-  const afterLines = after.split("\n");
-  for (const hunk of change.hunks) {
-    for (const line of hunk.oldLines) {
-      if (beforeLines[line.line - 1] !== line.text) return false;
-    }
-    for (const line of hunk.newLines) {
-      if (afterLines[line.line - 1] !== line.text) return false;
-    }
-  }
-  return true;
-}
-
-function replayEdits(before: string, edits: ReadonlyArray<{ oldText: string; newText: string }>): string | null {
-  let current = before;
-  for (const edit of edits) {
-    const oldText = normalizeDiagnosticText(edit.oldText);
-    const newText = normalizeDiagnosticText(edit.newText);
-    if (oldText === null || newText === null || oldText.length === 0) return null;
-    const at = current.indexOf(oldText);
-    if (at < 0 || at !== current.lastIndexOf(oldText)) return null;
-    current = current.slice(0, at) + newText + current.slice(at + oldText.length);
-  }
-  return current;
 }
 
 // Before/after state is only established from the latest complete, visible
@@ -95,8 +63,8 @@ export function reconstructEditTexts(
   if (!prior) return null;
   const before = normalizeDiagnosticText(prior.text);
   if (before === null) return null;
-  const after = replayEdits(before, context.input.edits);
+  const after = replayEditFragments(before, context.input);
   if (after === null) return null;
-  if (!validateHunks(before, after, context.change)) return null;
+  if (!matchesEditHunks(before, after, context.change.hunks)) return null;
   return { before, after };
 }

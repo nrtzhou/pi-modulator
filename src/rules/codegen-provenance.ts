@@ -4,6 +4,7 @@ import { isPlainObject } from "../json.ts";
 import { isHintWithinLimit } from "../limits.ts";
 import { normalizeSafeRelativePath } from "../path-safety.ts";
 import { replayEditFragments, verifyEditChangeWithPrior } from "../edit-patch.ts";
+import { firstTextBlock, isSuccessfulEditText, isSuccessfulWriteText } from "../host-result.ts";
 import { latestCompleteRead } from "../generated-code.ts";
 import {
   findCodegenProvenance,
@@ -20,12 +21,6 @@ export const E27_RULE_ID = "E27";
 export const E27_UPSTREAM_ID = "codegen-provenance";
 export const E27_PRIORITY = 45;
 
-function firstTextBlock(result: VerifiedTurn): string | null {
-  const first = result.contentBlocks[0];
-  if (!first || first.type !== "text" || typeof first.text !== "string") return null;
-  return first.text;
-}
-
 interface TargetEvidence {
   text: string;
   changeKey: string;
@@ -33,8 +28,7 @@ interface TargetEvidence {
 
 function editTargetEvidence(result: VerifiedTurn, rawPath: string, path: string): TargetEvidence | null {
   if (!isPlainObject(result.input) || !Array.isArray(result.input.edits)) return null;
-  const first = firstTextBlock(result);
-  if (first !== `Successfully replaced ${result.input.edits.length} block(s) in ${rawPath}.`) return null;
+  if (!isSuccessfulEditText(firstTextBlock(result.contentBlocks), result.input.edits.length, rawPath)) return null;
   const prior = latestCompleteRead(result, path);
   if (!prior) return null;
   const change = verifyEditChangeWithPrior(result.input, result.details, prior.text);
@@ -49,8 +43,7 @@ function editTargetEvidence(result: VerifiedTurn, rawPath: string, path: string)
 
 function writeTargetEvidence(result: VerifiedTurn, rawPath: string): TargetEvidence | null {
   if (!isPlainObject(result.input) || typeof result.input.content !== "string") return null;
-  const first = firstTextBlock(result);
-  if (first !== `Successfully wrote to ${rawPath}`) return null;
+  if (!isSuccessfulWriteText(firstTextBlock(result.contentBlocks), rawPath)) return null;
   return { text: result.input.content, changeKey: JSON.stringify(["write"]) };
 }
 
