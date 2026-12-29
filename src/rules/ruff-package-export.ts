@@ -1,7 +1,6 @@
 import { SOURCE_LABEL } from "../budget.ts";
-import { findPythonToolArgs, parseDirectCommand } from "../direct-command.ts";
-import { normalizeDiagnosticText } from "../diagnostic-text.ts";
-import { isPlainObject } from "../json.ts";
+import { bashDiagnosticEvidence } from "../diagnostic-evidence.ts";
+import { findPythonToolArgs } from "../direct-command.ts";
 import type { Candidate, VerifiedTurn } from "../types.ts";
 
 // Upstream ID: ruff / ruff-package-export (independent implementation).
@@ -30,9 +29,7 @@ function isNonCheckingArgument(argument: string): boolean {
   return argument.startsWith("--fix=") || argument.startsWith("--exit-zero=");
 }
 
-function hasPackageExportDiagnostic(output: string): boolean {
-  const cleaned = normalizeDiagnosticText(output);
-  if (cleaned === null) return false;
+function hasPackageExportDiagnostic(cleaned: string): boolean {
   const lines = cleaned.split("\n");
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
@@ -45,21 +42,17 @@ function hasPackageExportDiagnostic(output: string): boolean {
 }
 
 export function evaluateRuffPackageExport(result: VerifiedTurn): Candidate | null {
-  if (result.toolName !== "bash") return null;
-  if (result.isError !== true || result.exitCode !== 1) return null;
-  if (typeof result.bashOutput !== "string") return null;
-  if (!isPlainObject(result.input) || typeof result.input.command !== "string") return null;
-  const tokens = parseDirectCommand(result.input.command);
-  if (!tokens) return null;
-  const args = findPythonToolArgs(tokens, "ruff");
+  const evidence = bashDiagnosticEvidence(result);
+  if (!evidence || result.exitCode !== 1) return null;
+  const args = findPythonToolArgs(evidence.words, "ruff");
   if (!args || args[0] !== "check") return null;
   if (args.some(isNonCheckingArgument)) return null;
-  if (!hasPackageExportDiagnostic(result.bashOutput)) return null;
+  if (!hasPackageExportDiagnostic(evidence.output)) return null;
   return {
     ruleId: "F05",
     upstreamId: "ruff-package-export",
     priority: 50,
-    factKey: `F05:ruff-package-export:${JSON.stringify(tokens)}`,
+    factKey: `F05:ruff-package-export:${JSON.stringify(evidence.words)}`,
     hint: F05_HINT,
   };
 }

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SOURCE_LABEL } from "../src/budget.ts";
-import { findPythonToolArgs, isToolExecutable, parseDirectCommand } from "../src/direct-command.ts";
+import { findPythonToolArgs, isToolExecutable } from "../src/direct-command.ts";
 import { parsePnpmInvocation } from "../src/pnpm-command.ts";
+import { parseStackCommand } from "../src/stack-command.ts";
 import { F04_HINT } from "../src/rules/mypy-untyped-import.ts";
 import { F05_HINT } from "../src/rules/ruff-package-export.ts";
 import { F06_HINT } from "../src/rules/uv-lock-stale.ts";
@@ -32,21 +33,22 @@ test("direct command parser accepts literal Python tool invocations and rejects 
     "uv run mypy src",
     "uv run -- mypy src",
     "poetry run mypy src",
-    "ruff check pkg",
-    "python3 -u -m ruff check pkg",
-    "uv run ruff check pkg",
   ]) {
-    const tokens = parseDirectCommand(command);
+    const tokens = parseStackCommand(command);
     assert.notEqual(tokens, null, command);
-    const target = command.includes("ruff") ? "ruff" : "mypy";
-    assert.notEqual(findPythonToolArgs(tokens, target), null, command);
+    assert.notEqual(findPythonToolArgs(tokens, "mypy"), null, command);
   }
+  for (const command of ["ruff check pkg", "python3 -u -m ruff check pkg", "uv run ruff check pkg"]) {
+    const tokens = parseStackCommand(command);
+    assert.notEqual(tokens, null, command);
+    assert.notEqual(findPythonToolArgs(tokens, "ruff"), null, command);
+  }
+  assert.deepEqual(parseStackCommand("UV_OFFLINE=1 uv lock --check"), ["uv", "lock", "--check"]);
   for (const command of [
     "mypy src | cat",
     "mypy src && echo done",
     "mypy src; true",
     "mypy src > out.txt",
-    "FOO=1 mypy src",
     "mypy $TARGET",
     "mypy src*",
     "mypy src # comment",
@@ -55,7 +57,7 @@ test("direct command parser accepts literal Python tool invocations and rejects 
     "mypy --version",
     "python3 -m pytest src",
   ]) {
-    const tokens = parseDirectCommand(command);
+    const tokens = parseStackCommand(command);
     if (tokens === null) continue;
     if (command.includes("ruff")) assert.equal(findPythonToolArgs(tokens, "ruff"), null, command);
     else assert.equal(findPythonToolArgs(tokens, "mypy"), null, command);
@@ -66,20 +68,20 @@ test("direct command parser accepts literal Python tool invocations and rejects 
 });
 
 test("pnpm invocation parser accepts bounded leading options and rejects unknown or malformed ones", () => {
-  assert.deepEqual(parsePnpmInvocation(parseDirectCommand("pnpm add yaml")), { action: "add", args: ["yaml"] });
-  assert.deepEqual(parsePnpmInvocation(parseDirectCommand("pnpm --filter @w/a add yaml")), {
+  assert.deepEqual(parsePnpmInvocation(parseStackCommand("pnpm add yaml")), { action: "add", args: ["yaml"] });
+  assert.deepEqual(parsePnpmInvocation(parseStackCommand("pnpm --filter @w/a add yaml")), {
     action: "add",
     args: ["yaml"],
   });
-  assert.deepEqual(parsePnpmInvocation(parseDirectCommand("pnpm -C pkg install --frozen-lockfile")), {
+  assert.deepEqual(parsePnpmInvocation(parseStackCommand("pnpm -C pkg install --frozen-lockfile")), {
     action: "install",
     args: ["--frozen-lockfile"],
   });
-  assert.deepEqual(parsePnpmInvocation(parseDirectCommand("pnpm -r install")), {
+  assert.deepEqual(parsePnpmInvocation(parseStackCommand("pnpm -r install")), {
     action: "install",
     args: [],
   });
-  assert.deepEqual(parsePnpmInvocation(parseDirectCommand("pnpm --dir=. install")), {
+  assert.deepEqual(parsePnpmInvocation(parseStackCommand("pnpm --dir=. install")), {
     action: "install",
     args: [],
   });
@@ -92,7 +94,7 @@ test("pnpm invocation parser accepts bounded leading options and rejects unknown
     "pnpm",
     "pnpm $CMD add yaml",
   ]) {
-    const tokens = parseDirectCommand(command);
+    const tokens = parseStackCommand(command);
     assert.equal(tokens === null ? null : parsePnpmInvocation(tokens), null, command);
   }
 });

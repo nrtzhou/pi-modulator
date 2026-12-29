@@ -1,7 +1,5 @@
 import { SOURCE_LABEL } from "../budget.ts";
-import { parseDirectCommand } from "../direct-command.ts";
-import { normalizeDiagnosticText } from "../diagnostic-text.ts";
-import { isPlainObject } from "../json.ts";
+import { bashDiagnosticEvidence } from "../diagnostic-evidence.ts";
 import { parsePnpmInvocation } from "../pnpm-command.ts";
 import type { Candidate, VerifiedTurn } from "../types.ts";
 
@@ -17,9 +15,7 @@ const CONTRADICTING_ADD_OPTIONS = new Set([
   "--global",
 ]);
 
-function hasAddingToRootDiagnostic(output: string): boolean {
-  const cleaned = normalizeDiagnosticText(output);
-  if (cleaned === null) return false;
+function hasAddingToRootDiagnostic(cleaned: string): boolean {
   return cleaned.split("\n").some((line) => ADDING_TO_ROOT_ERROR.test(line));
 }
 
@@ -31,22 +27,17 @@ function hasContradictingAddOption(args: string[]): boolean {
 }
 
 export function evaluatePnpmWorkspaceRoot(result: VerifiedTurn): Candidate | null {
-  if (result.toolName !== "bash") return null;
-  if (result.isError !== true) return null;
-  if (typeof result.exitCode !== "number" || result.exitCode <= 0) return null;
-  if (typeof result.bashOutput !== "string") return null;
-  if (!isPlainObject(result.input) || typeof result.input.command !== "string") return null;
-  const tokens = parseDirectCommand(result.input.command);
-  if (!tokens) return null;
-  const invocation = parsePnpmInvocation(tokens);
+  const evidence = bashDiagnosticEvidence(result);
+  if (!evidence) return null;
+  const invocation = parsePnpmInvocation(evidence.words);
   if (!invocation || invocation.action !== "add") return null;
   if (hasContradictingAddOption(invocation.args)) return null;
-  if (!hasAddingToRootDiagnostic(result.bashOutput)) return null;
+  if (!hasAddingToRootDiagnostic(evidence.output)) return null;
   return {
     ruleId: "F07",
     upstreamId: "pnpm-workspace-root",
     priority: 50,
-    factKey: `F07:pnpm-workspace-root:${JSON.stringify(tokens)}`,
+    factKey: `F07:pnpm-workspace-root:${JSON.stringify(evidence.words)}`,
     hint: F07_HINT,
   };
 }
