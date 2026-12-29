@@ -32,6 +32,7 @@ import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
 import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
 import { evaluateReactAsyncEffect } from "./react-async-effect.ts";
 import { evaluateReactHookOrder } from "./react-hook-order.ts";
+import { evaluateRetryIdempotencyGuard } from "./retry-idempotency-guard.ts";
 import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustError } from "./rust-error.ts";
@@ -96,5 +97,6 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateReactHookOrder(result),
     evaluateReactAsyncEffect(result),
     evaluateNextClientServer(result),
+    evaluateRetryIdempotencyGuard(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
