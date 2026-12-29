@@ -241,7 +241,8 @@ test("R02 green-checkpoint: first failure, missing production change, new red, a
       projectHistory([pass, edit, fail, betweenEdit]),
     ),
   );
-  assert.deepEqual(ruleIds(editBetween), []);
+  // R08 independently reports the failed repair attempt; R02/R06 must stay silent.
+  assert.deepEqual(ruleIds(editBetween), ["R08"]);
 });
 
 test("R02 green-checkpoint: test definition changes, recovery, zero execution, and scope changes invalidate the checkpoint", () => {
@@ -266,7 +267,8 @@ test("R02 green-checkpoint: test definition changes, recovery, zero execution, a
       projectHistory([pass, edit, fail, testEdit]),
     ),
   );
-  assert.deepEqual(ruleIds(definitionAfterFail), []);
+  // R08 independently reports the failed repair attempt; R02/R06 must stay silent.
+  assert.deepEqual(ruleIds(definitionAfterFail), ["R08"]);
 
   const recovered = bashRecord(TEST_COMMAND, syntheticReport({ pass: ["alpha"] }));
   const recovery = evaluateRules(

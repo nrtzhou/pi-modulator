@@ -159,7 +159,16 @@ test("R02 green-checkpoint: first failure, pipe masking, recovery, and productio
         env: NO_INHERITED_TEST_CONTEXT,
       });
       assertNormalizedParity(baseline, loaded);
-      assert.equal(contextEditEntries(loaded).length, 0, scenario.name);
+      const edits = contextEditEntries(loaded);
+      if (scenario.name === "production edit between failures") {
+        // R08 independently reports the failed repair attempt; R02 must stay silent.
+        assert.equal(edits.length, 1, scenario.name);
+        const hint = edits[0].replacement.content.at(-1).text;
+        assert.ok(hint.includes("修复尝试 1 次"), scenario.name);
+        assert.notEqual(hint, r02Hint(2), scenario.name);
+      } else {
+        assert.equal(edits.length, 0, scenario.name);
+      }
       assert.equal(finalAssistantText(loaded), QUESTION, scenario.name);
     }
   } finally {
