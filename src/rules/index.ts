@@ -1,5 +1,7 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
+import { evaluateAngularImportScope } from "./angular-import-scope.ts";
 import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
+import { evaluateConvexArguments } from "./convex-arguments.ts";
 import { evaluateDiffHygiene } from "./diff-hygiene.ts";
 import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
 import { evaluateEditMismatch } from "./edit-mismatch.ts";
@@ -28,11 +30,14 @@ import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
+import { evaluateTailwindConfigRemoved } from "./tailwind-config-removed.ts";
 import { evaluateTerraformStalePlan } from "./terraform-stale-plan.ts";
 import { evaluateTerraformStateLock } from "./terraform-state-lock.ts";
 import { evaluateTsNodeEsmImportExtension } from "./ts-node-esm-import-extension.ts";
 import { evaluateTimeoutLivenessTriage } from "./timeout-liveness-triage.ts";
 import { evaluateUvLockStale } from "./uv-lock-stale.ts";
+import { evaluateValdiReactHook } from "./valdi-react-hook.ts";
+import { evaluateVuePropMutation } from "./vue-prop-mutation.ts";
 import { evaluateZeroHitSearchFallback } from "./zero-hit-search-fallback.ts";
 
 export function evaluateRules(result: VerifiedTurn): Candidate[] {
@@ -72,5 +77,10 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateGitCleanPreview(result),
     evaluateDiffHygiene(result),
     evaluateRecoverTruncatedWrite(result),
+    evaluateAngularImportScope(result),
+    evaluateVuePropMutation(result),
+    evaluateConvexArguments(result),
+    evaluateValdiReactHook(result),
+    evaluateTailwindConfigRemoved(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
