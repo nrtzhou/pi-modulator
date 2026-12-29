@@ -1,5 +1,6 @@
 import type { Candidate, VerifiedTurn } from "../types.ts";
 import { evaluateComposeStoppedService } from "./compose-stopped-service.ts";
+import { evaluateDiffHygiene } from "./diff-hygiene.ts";
 import { evaluateDjangoMigrationConflict } from "./django-migration-conflict.ts";
 import { evaluateEditMismatch } from "./edit-mismatch.ts";
 import { evaluateElixirLockMismatch } from "./elixir-lock-mismatch.ts";
@@ -18,6 +19,7 @@ import { evaluatePrismaShadowDatabase } from "./prisma-shadow-database.ts";
 import { evaluatePytestEmptySelection } from "./pytest-empty-selection.ts";
 import { evaluateRailsIrreversible } from "./rails-irreversible.ts";
 import { evaluateRailsPendingMigration } from "./rails-pending-migration.ts";
+import { evaluateRecoverTruncatedWrite } from "./recover-truncated-write.ts";
 import { evaluateRuffPackageExport } from "./ruff-package-export.ts";
 import { evaluateRustLockDrift } from "./rust-lock-drift.ts";
 import { evaluateShellOutputCompact } from "./shell-output-compact.ts";
@@ -56,5 +58,7 @@ export function evaluateRules(result: VerifiedTurn): Candidate[] {
     evaluateMissingPath(result),
     evaluateEditMismatch(result),
     evaluateZeroHitSearchFallback(result),
+    evaluateDiffHygiene(result),
+    evaluateRecoverTruncatedWrite(result),
   ].filter((candidate): candidate is Candidate => candidate !== null);
 }
