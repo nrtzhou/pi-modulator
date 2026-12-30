@@ -59,10 +59,17 @@ declare module "@earendil-works/pi-coding-agent" {
     [key: string]: unknown;
   }
 
+  export interface ExtensionUI {
+    setStatus(key: string, text: string | undefined): void;
+    notify(message: string, level?: string): void;
+    [key: string]: unknown;
+  }
+
   export interface ExtensionContext {
     cwd: string;
     mode: string;
     hasUI: boolean;
+    ui: ExtensionUI;
     isProjectTrusted(): boolean;
     signal?: { aborted?: boolean };
     model?: { provider?: string; id?: string; modelId?: string };
@@ -70,9 +77,16 @@ declare module "@earendil-works/pi-coding-agent" {
     [key: string]: unknown;
   }
 
+  export interface CommandOptions {
+    description?: string;
+    handler(args: string, ctx: ExtensionContext): Promise<void> | void;
+    [key: string]: unknown;
+  }
+
   export interface ExtensionAPI {
     on(event: string, handler: (event: any, ctx: ExtensionContext) => any): void;
     getAllTools(): ToolInfo[];
+    registerCommand(name: string, options: CommandOptions): void;
     [key: string]: unknown;
   }
 }

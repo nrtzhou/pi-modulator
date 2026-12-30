@@ -134,7 +134,7 @@ function processTurnEnd(
   ctx: ExtensionContext,
   stage: TurnStage,
   history: HistoryState,
-): unknown {
+): { entries: ContextEditDraft[] } | undefined {
   const result = verifyTurn(pi, ctx, event, stage);
   if (!result) return undefined;
   const key = buildHistoryKey(ctx, result.branch);
@@ -156,15 +156,49 @@ function processTurnEnd(
   return { entries: [draft] };
 }
 
+const STATUS_KEY = "pi-modulator";
+const RELOAD_STATE = Symbol.for("pi-modulator.reloadState");
+// SAFETY: Pi shares extension state across /reload through globalThis; this symbol key is private to the extension.
+const sharedGlobal = globalThis as unknown as { [key: symbol]: Map<string, boolean> | undefined };
+function getReloadState(): Map<string, boolean> {
+  const existing = sharedGlobal[RELOAD_STATE];
+  if (existing) return existing;
+  const created = new Map<string, boolean>();
+  sharedGlobal[RELOAD_STATE] = created;
+  return created;
+}
+const reloadState = getReloadState();
+
+function syncStatus(ctx: ExtensionContext, enabled: boolean): void {
+  if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, enabled ? "modulator on" : "modulator off");
+}
+
+function isReload(event: unknown): boolean {
+  return isPlainObject(event) && event.reason === "reload";
+}
+
 export function installPiModulator(pi: ExtensionAPI): void {
+  let enabled = true;
   let stage = createTurnStage();
   const history = createHistoryState();
   const resetAll = () => {
     stage = createTurnStage();
     resetHistory(history);
   };
-  pi.on("session_start", guardHandler("session_start", () => resetAll()));
-  pi.on("session_shutdown", guardHandler("session_shutdown", () => resetAll()));
+  const sessionIdOf = (ctx: ExtensionContext): string => ctx.sessionManager.getSessionId();
+
+  pi.on("session_start", guardHandler("session_start", (event: unknown, ctx: ExtensionContext) => {
+    const sessionId = sessionIdOf(ctx);
+    enabled = isReload(event) && reloadState.has(sessionId) ? reloadState.get(sessionId) === true : true;
+    reloadState.delete(sessionId);
+    resetAll();
+    syncStatus(ctx, enabled);
+  }));
+  pi.on("session_shutdown", guardHandler("session_shutdown", (event: unknown, ctx: ExtensionContext) => {
+    if (isReload(event)) reloadState.set(sessionIdOf(ctx), enabled);
+    resetAll();
+    if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
+  }));
   pi.on("session_compact", guardHandler("session_compact", () => resetAll()));
   pi.on("session_tree", guardHandler("session_tree", () => resetAll()));
   pi.on("model_select", guardHandler("model_select", () => resetAll()));
@@ -172,15 +206,38 @@ export function installPiModulator(pi: ExtensionAPI): void {
     stage = createTurnStage();
   }));
   pi.on("tool_result", guardHandler("tool_result", (event: unknown, ctx: ExtensionContext) => {
+    if (!enabled) return;
     if (ctx.isProjectTrusted() !== true) resetHistory(history);
     observeToolResult(pi, event, ctx, stage);
   }));
   pi.on("turn_end", guardHandler("turn_end", (event: unknown, ctx: ExtensionContext) => {
     try {
+      if (!enabled) return undefined;
       if (ctx.isProjectTrusted() !== true) resetHistory(history);
       return processTurnEnd(pi, event, ctx, stage, history);
     } finally {
       stage = createTurnStage();
     }
   }));
+  pi.registerCommand("modulator", {
+    description: "toggle modulator hints, show status, or list subcommands",
+    handler: (args: string, ctx: ExtensionContext) => {
+      const trimmed = args.trim();
+      if (trimmed === "on" || trimmed === "off") {
+        enabled = trimmed === "on";
+        resetAll();
+        syncStatus(ctx, enabled);
+        return;
+      }
+      if (trimmed === "status") {
+        ctx.ui.notify(`modulator: ${enabled ? "on" : "off"}`);
+        return;
+      }
+      if (trimmed === "") {
+        ctx.ui.notify("usage: /modulator on|off|status");
+        return;
+      }
+      ctx.ui.notify(`bad_args: unknown subcommand: ${trimmed}\nhint: usage: /modulator on|off|status`);
+    },
+  });
 }

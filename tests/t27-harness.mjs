@@ -169,12 +169,16 @@ export function createProductSession(options = {}) {
     hiddenEntries: new Set(),
     trusted: options.trusted ?? true,
     aborted: options.aborted ?? false,
+    hasUI: options.hasUI ?? false,
     cwd: options.cwd ?? "/workspace/project",
     sessionId: options.sessionId ?? "t27-session",
     model: options.model ?? { provider: "audit", id: "stub" },
     tools: builtinToolList(options.toolNames),
+    statuses: [],
+    notifications: [],
   };
   const handlers = new Map();
+  const commands = new Map();
   const pi = {
     on(name, handler) {
       if (!handlers.has(name)) handlers.set(name, []);
@@ -182,6 +186,9 @@ export function createProductSession(options = {}) {
     },
     getAllTools() {
       return typeof options.getAllTools === "function" ? options.getAllTools(state) : state.tools;
+    },
+    registerCommand(name, command) {
+      commands.set(name, command);
     },
   };
   productEntry(pi);
@@ -196,7 +203,11 @@ export function createProductSession(options = {}) {
     return {
       cwd: state.cwd,
       mode: "json",
-      hasUI: false,
+      hasUI: state.hasUI,
+      ui: {
+        setStatus: (key, text) => state.statuses.push({ key, text }),
+        notify: (message) => state.notifications.push(message),
+      },
       isProjectTrusted: () => state.trusted,
       signal: { aborted: state.aborted },
       model: state.model,
@@ -386,13 +397,23 @@ export function createProductSession(options = {}) {
     state.hiddenEntries.clear();
   }
 
-  emit("session_start", {}, makeContext());
+  function runCommand(name, args = "") {
+    const command = commands.get(name);
+    if (!command) {
+      throw new Error(`unregistered command: ${name}`);
+    }
+    return command.handler(args, makeContext());
+  }
+
+  emit("session_start", options.sessionStartEvent ?? {}, makeContext());
 
   return {
     pi,
+    commands,
     state,
     emit,
     makeContext,
+    runCommand,
     userMessage,
     runTurn,
     runTurns,

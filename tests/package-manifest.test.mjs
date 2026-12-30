@@ -28,13 +28,13 @@ function runtimeSourceFiles(dir) {
   return files;
 }
 
-test("runtime extension source uses no filesystem, process, network, upstream runtime, commands, or continuation APIs", () => {
+test("runtime extension source uses no filesystem, process, network, upstream runtime, tools, or continuation APIs", () => {
   const files = [join(repoRoot, "extensions", "pi-modulator.ts"), ...runtimeSourceFiles(join(repoRoot, "src"))];
   const forbidden = [
     /from\s+["']node:(?:fs|child_process|net|http|https|dns|os|worker_threads|cluster)["']/,
     /\/data\/modulator|@pathguided/,
     /\b(?:fetch|XMLHttpRequest|WebSocket)\s*\(/,
-    /\bregisterTool\s*\(|\bregisterCommand\s*\(|\bsendMessage\s*\(|\bsendUserMessage\s*\(|\bsetActiveTools\s*\(|\bappendSystemPrompt\b/,
+    /\bregisterTool\s*\(|\bsendMessage\s*\(|\bsendUserMessage\s*\(|\bsetActiveTools\s*\(|\bappendSystemPrompt\b/,
     /\bcontinue\s*:\s*true\b/,
   ];
   for (const file of files) {
