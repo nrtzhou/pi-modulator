@@ -21,20 +21,30 @@
 
 ## 安装
 
-### 从 GitHub 安装
+不需要先克隆仓库，直接让 Pi 从 GitHub 安装即可。
+
+### 从 GitHub 安装（推荐）
 
 ```sh
 pi install git:github.com/nrtzhou/pi-modulator
 ```
 
-### 从本地克隆安装
+Pi 会自动克隆仓库，并按仓库根目录 `package.json` 中的 `pi.extensions` 加载扩展；需要本机有 `git` 且能访问 GitHub。可以固定 ref：
+
+```sh
+pi install git:github.com/nrtzhou/pi-modulator@<tag|branch|commit>
+```
+
+### 从本地克隆安装（可选）
+
+仅在需要本地开发、离线使用或修改源码时使用：
 
 ```sh
 git clone https://github.com/nrtzhou/pi-modulator.git
 pi install /path/to/pi-modulator
 ```
 
-把 `/path/to/pi-modulator` 替换为克隆后的实际绝对路径。
+把 `/path/to/pi-modulator` 替换为克隆后的实际绝对路径。使用 GitHub 源安装时不需要执行这一节。
 
 ### 临时试用（不写入设置）
 
@@ -89,7 +99,7 @@ pi remove git:github.com/nrtzhou/pi-modulator
 pi uninstall git:github.com/nrtzhou/pi-modulator
 ```
 
-本地路径或项目级安装时，传入对应的安装来源；项目级安装额外加 `--local`（或 `-l`）。卸载后可用 `pi list` 确认设置项已移除。若不再需要，可自行删除本地克隆目录。
+本地路径或项目级安装时，传入对应的安装来源；项目级安装额外加 `--local`（或 `-l`）。卸载后可用 `pi list` 确认设置项已移除。若使用本地路径安装且不再需要，可自行删除本地克隆目录；git 源由 Pi 管理，不需要手动保留克隆目录。
 
 如果只是暂时停用而不卸载，可使用 `pi config` 关闭该扩展资源。
 
